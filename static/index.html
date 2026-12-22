@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VieNeu-TTS Pro — Studio Giọng Nói Tiếng Việt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f3f4f6;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+
+      --btn-primary-bg: #18181b;
+      --btn-primary-hover: #27272a;
+      --btn-primary-text: #ffffff;
+
+      --btn-sec-bg: #ffffff;
+      --btn-sec-hover: #f3f4f6;
+      --btn-sec-text: #18181b;
+
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --success: #059669;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-md: 0 4px 16px rgba(16, 24, 40, 0.05);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1115;
+      --surface: #161920;
+      --surface-subtle: #1e222b;
+      --border: #272c38;
+      --border-strong: #373e4f;
+      --text: #f3f4f6;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8b95a7;
+
+      --btn-primary-bg: #f3f4f6;
+      --btn-primary-hover: #e5e7eb;
+      --btn-primary-text: #111827;
+
+      --btn-sec-bg: #1e222b;
+      --btn-sec-hover: #272c38;
+      --btn-sec-text: #f3f4f6;
+
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.12);
+      --success: #34d399;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --danger-border: rgba(248, 113, 113, 0.3);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body, button, input, select, textarea {
+      font-family: var(--font-sans);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      padding: 28px 18px 56px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 960px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .pill {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .top-link {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .top-link:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    /* Navigation Tabs */
+    .nav {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+
+    .nav-btn {
+      flex: 1 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: var(--surface-subtle);
+    }
+
+    .nav-btn.active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      font-weight: 600;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cards & Surfaces */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* Sliders */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 39px;
+      padding: 0 2px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--btn-primary-bg);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      min-width: 46px;
+      text-align: right;
+      font-size: 0.86rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* Subtle Options Strip */
+    .options-strip {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 11px 14px;
+      margin-top: 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--btn-primary-bg);
+      cursor: pointer;
+    }
+
+    /* Refined Buttons (No garish colors) */
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease, opacity 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--btn-primary-hover); }
+
+    .btn-secondary {
+      background: var(--btn-sec-bg);
+      color: var(--btn-sec-text);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--btn-sec-hover); }
+
+    .btn-danger {
+      background: var(--surface);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+    .status.ok { color: var(--success); font-weight: 500; }
+    .status.err { color: var(--danger); font-weight: 500; }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-top: 14px;
+      display: none;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--btn-primary-bg);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .progress-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Audio Output & Metrics */
+    .audio-box {
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      display: none;
+    }
+    .audio-box.show { display: block; }
+    audio { width: 100%; height: 40px; }
+
+    .metrics {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .metrics strong { color: var(--text); font-weight: 600; }
+
+    /* List Items */
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+
+    /* File Drop / Picker */
+    .file-input {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    /* Mic Recorder */
+    .mic-card {
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+    }
+    .mic-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      display: inline-block;
+    }
+    .rec-dot.pulse { animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    pre {
+      font-family: var(--font-mono);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin: 8px 0 16px;
+      line-height: 1.55;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+    }
+
+    svg.ic {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title">
+          <h1>VieNeu-TTS Pro</h1>
+          <span class="pill" id="engineBadge">Đang kết nối...</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <a class="top-link" href="/docs" target="_blank">API Docs</a>
+        <a class="top-link" href="/v1/voices" target="_blank">Voices JSON</a>
+        <a class="top-link" href="/health" target="_blank">Health</a>
+        <button class="btn btn-ghost btn-sm" id="themeToggle" title="Đổi giao diện Sáng / Tối">Giao diện tối</button>
+      </div>
+    </header>
+
+    <!-- NAVIGATION -->
+    <nav class="nav" role="tablist">
+      <button class="nav-btn active" data-tab="studio">Đọc văn bản</button>
+      <button class="nav-btn" data-tab="srt">Phụ đề .SRT</button>
+      <button class="nav-btn" data-tab="dialogue">Hội thoại đa giọng</button>
+      <button class="nav-btn" data-tab="clone">Clone &amp; Trộn giọng</button>
+      <button class="nav-btn" data-tab="dict">Từ điển</button>
+      <button class="nav-btn" data-tab="api">API</button>
+    </nav>
+
+    <!-- TAB 1: STUDIO (TEXT + LONG TXT) -->
+    <section class="panel active" id="panel-studio">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Văn bản tiếng Việt</h2>
+            <p class="hint">Hỗ trợ xen tiếng Anh, tự lọc Markdown/Emoji, thẻ [cười] / [thở dài] hoặc nạp file .txt</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="txtFileInput" type="file" accept=".txt,.md,text/plain" style="display:none" />
+            <button class="btn btn-ghost btn-sm" id="loadTxtBtn">Mở file .txt</button>
+            <button class="btn btn-ghost btn-sm" id="clearTextBtn">Xóa chữ</button>
+          </div>
+        </div>
+
+        <textarea id="textInput" placeholder="Nhập hoặc dán văn bản tiếng Việt cần chuyển thành giọng nói...">**Xin chào!** Hôm nay team mình sẽ deploy hệ thống API bằng Docker cho K/h tại TP.HCM với chi phí 0 VNĐ. Bây giờ giọng nói hỗ trợ chỉnh tốc độ mượt mà và phát trực tiếp chưa tới một giây!</textarea>
+
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="voiceSelect">Giọng đọc (Clone / Trộn + 25 giọng sẵn)</label>
+            <select id="voiceSelect"></select>
+          </div>
+          <div>
+            <label class="field-label" for="speedInput">Tốc độ đọc (giữ cao độ)</label>
+            <div class="slider-row">
+              <input id="speedInput" type="range" min="0.75" max="1.50" step="0.05" value="1.00" />
+              <span class="slider-val" id="speedVal">1.00×</span>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="pitchInput">Cao độ giọng (bán cung)</label>
+            <div class="slider-row">
+              <input id="pitchInput" type="range" min="-3.0" max="3.0" step="0.5" value="0.0" />
+              <span class="slider-val" id="pitchVal">0.0 st</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div>
+            <label class="field-label" for="tempInput">Độ biểu cảm</label>
+            <div class="slider-row">
+              <input id="tempInput" type="range" min="0.2" max="1.2" step="0.05" value="0.7" />
+              <span class="slider-val" id="tempVal">0.70</span>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="precisionSelect">Mô hình ONNX</label>
+            <select id="precisionSelect">
+              <option value="int8">INT8 — Siêu nhanh</option>
+              <option value="fp32">FP32 — Chuẩn gốc</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="formatSelect">Định dạng xuất</label>
+            <select id="formatSelect">
+              <option value="wav">WAV (không nén)</option>
+              <option value="mp3">MP3 (nhẹ ~8×)</option>
+              <option value="ogg">OGG Opus (nhẹ ~10×)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="srSelect">Tần số mẫu</label>
+            <select id="srSelect">
+              <option value="48000">48 kHz</option>
+              <option value="24000">24 kHz (nhẹ 2×)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="options-strip">
+          <label class="check"><input id="cleanMd" type="checkbox" checked /> Lọc Markdown / URL / Emoji</label>
+          <label class="check"><input id="normLoud" type="checkbox" checked /> Cân bằng âm lượng</label>
+          <label class="check"><input id="mathMode" type="checkbox" /> Công thức toán</label>
+          <label class="check"><input id="fastNoRef" type="checkbox" /> Bỏ ref_codes (+4% tốc độ)</label>
+          <label class="check" style="margin-left:auto;gap:6px">
+            <span>Nghỉ giữa đoạn (ms):</span>
+            <input id="longPauseMs" type="number" value="300" min="0" max="2000" step="50" style="width:74px;padding:4px 8px;font-size:0.82rem" />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="streamBtn" class="btn btn-primary">
+            <svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+            Phát Streaming
+          </button>
+          <button id="fullBtn" class="btn btn-secondary">Tạo file Audio</button>
+          <button id="longJobBtn" class="btn btn-secondary" title="Đọc văn bản dài nhiều đoạn có thanh tiến trình">Đọc bài dài (%)</button>
+          <button id="stopBtn" class="btn btn-danger" disabled>Dừng</button>
+          <a id="downloadLink" class="btn btn-ghost" style="display:none" download="vieneu_pro.wav">Tải xuống</a>
+          <span class="status" id="statusText">Sẵn sàng</span>
+        </div>
+
+        <div class="progress-wrap" id="studioProgressWrap">
+          <div class="progress-track"><div class="progress-fill" id="studioProgressFill"></div></div>
+          <div class="progress-text"><span id="studioProgressMsg">Đang xử lý...</span><span id="studioProgressPct">0%</span></div>
+        </div>
+
+        <div class="audio-box" id="studioAudioBox">
+          <audio id="audioPlayer" controls></audio>
+          <div class="metrics" id="metaInfo"></div>
+        </div>
+
+        <div class="footer-bar">
+          <span id="cacheStats">Disk Cache: ...</span>
+          <button id="clearCacheBtn" class="btn btn-ghost btn-sm">Xóa Disk Cache</button>
+        </div>
+      </div>
+
+      <div class="card" id="historyCard" style="display:none">
+        <div class="section-head">
+          <h2 class="section-title">Lịch sử vừa tạo (phiên hiện tại)</h2>
+          <button class="btn btn-ghost btn-sm" id="clearHistoryBtn">Xóa lịch sử</button>
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SRT DUBBING -->
+    <section class="panel" id="panel-srt">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Đọc phụ đề .SRT khớp timeline</h2>
+            <p class="hint">Tự động căn mốc thời gian và co giãn tốc độ (Auto-fit) để không bị đè sang câu kế tiếp</p>
+          </div>
+          <input id="srtFileInput" type="file" accept=".srt,text/plain" style="display:none" />
+          <button class="btn btn-secondary btn-sm" id="loadSrtBtn">Chọn file .srt</button>
+        </div>
+
+        <textarea id="srtInput" style="font-family:var(--font-mono);font-size:0.84rem;min-height:175px">1
+00:00:00,200 --> 00:00:03,000
+Xin chào các bạn đã đến với video hướng dẫn hôm nay.
+
+2
+00:00:03,400 --> 00:00:07,000
+Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung giờ trong file phụ đề.</textarea>
+
+        <div class="grid-4">
+          <div>
+            <label class="field-label" for="srtVoice">Giọng đọc</label>
+            <select id="srtVoice"></select>
+          </div>
+          <div>
+            <label class="field-label" for="srtSpeed">Tốc độ nền</label>
+            <div class="slider-row">
+              <input id="srtSpeed" type="range" min="0.75" max="1.40" step="0.05" value="1.00" />
+              <span class="slider-val" id="srtSpeedVal">1.00×</span>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="srtMaxFit">Auto-fit tối đa</label>
+            <div class="slider-row">
+              <input id="srtMaxFit" type="range" min="1.00" max="1.60" step="0.05" value="1.35" />
+              <span class="slider-val" id="srtMaxFitVal">1.35×</span>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="srtFormat">Định dạng</label>
+            <select id="srtFormat">
+              <option value="wav">WAV (48 kHz dựng video)</option>
+              <option value="mp3">MP3 (nhẹ)</option>
+              <option value="ogg">OGG Opus</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="options-strip">
+          <label class="check"><input id="srtAutoFit" type="checkbox" checked /> Tự động tăng nhẹ tốc độ nếu câu dài hơn khung giờ (Auto-fit)</label>
+          <label class="check"><input id="srtNorm" type="checkbox" checked /> Cân bằng âm lượng</label>
+        </div>
+
+        <div class="actions">
+          <button id="runSrtBtn" class="btn btn-primary">Tạo audio khớp .SRT</button>
+          <button id="cancelSrtBtn" class="btn btn-danger" disabled>Hủy</button>
+          <a id="srtDownload" class="btn btn-ghost" style="display:none" download="dubbing_srt.wav">Tải xuống</a>
+          <span class="status" id="srtStatus">Sẵn sàng</span>
+        </div>
+
+        <div class="progress-wrap" id="srtProgressWrap">
+          <div class="progress-track"><div class="progress-fill" id="srtProgressFill"></div></div>
+          <div class="progress-text"><span id="srtProgressMsg">Đang xử lý...</span><span id="srtProgressPct">0%</span></div>
+        </div>
+
+        <div class="audio-box" id="srtAudioBox">
+          <audio id="srtAudio" controls></audio>
+          <div class="metrics" id="srtMetrics"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MULTI-VOICE DIALOGUE -->
+    <section class="panel" id="panel-dialogue">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Hội thoại đa giọng / Podcast</h2>
+            <p class="hint">Mỗi dòng ghi theo mẫu <code>[Tên giọng]: Nội dung</code> (hỗ trợ cả 25 giọng sẵn và giọng Clone đã lưu)</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="dlgInsertVoice" style="width:auto;padding:6px 10px;font-size:0.82rem"></select>
+            <button class="btn btn-secondary btn-sm" id="dlgInsertBtn">Chèn tên giọng</button>
+          </div>
+        </div>
+
+        <textarea id="dlgInput" style="min-height:175px">[Mai Anh]: Chào Hải Đăng, dự án tích hợp giọng nói tiếng Việt lên web tiến triển đến đâu rồi?
+[Hải Đăng]: Chào Mai Anh, mọi thứ đã hoàn tất rồi. Bản mới chạy hoàn toàn trên CPU, có cả streaming và đọc phụ đề nữa.
+[Mai Anh]: Tuyệt vời quá, để mình thử ngay bây giờ nhé!</textarea>
+
+        <div class="grid-4">
+          <div>
+            <label class="field-label" for="dlgDefaultVoice">Giọng mặc định (dòng không ghi tên)</label>
+            <select id="dlgDefaultVoice"></select>
+          </div>
+          <div>
+            <label class="field-label" for="dlgSpeed">Tốc độ chung</label>
+            <div class="slider-row">
+              <input id="dlgSpeed" type="range" min="0.75" max="1.40" step="0.05" value="1.00" />
+              <span class="slider-val" id="dlgSpeedVal">1.00×</span>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="dlgPause">Khoảng nghỉ giữa lượt (ms)</label>
+            <input id="dlgPause" type="number" value="350" min="0" max="2000" step="50" />
+          </div>
+          <div>
+            <label class="field-label" for="dlgFormat">Định dạng</label>
+            <select id="dlgFormat">
+              <option value="mp3">MP3</option>
+              <option value="wav">WAV</option>
+              <option value="ogg">OGG Opus</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="runDlgBtn" class="btn btn-primary">Tạo file Hội thoại</button>
+          <button id="cancelDlgBtn" class="btn btn-danger" disabled>Hủy</button>
+          <a id="dlgDownload" class="btn btn-ghost" style="display:none" download="dialogue.mp3">Tải xuống</a>
+          <span class="status" id="dlgStatus">Sẵn sàng</span>
+        </div>
+
+        <div class="progress-wrap" id="dlgProgressWrap">
+          <div class="progress-track"><div class="progress-fill" id="dlgProgressFill"></div></div>
+          <div class="progress-text"><span id="dlgProgressMsg">Đang xử lý...</span><span id="dlgProgressPct">0%</span></div>
+        </div>
+
+        <div class="audio-box" id="dlgAudioBox">
+          <audio id="dlgAudio" controls></audio>
+          <div class="metrics" id="dlgMetrics"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CLONE VOICE + VOICE BLENDER -->
+    <section class="panel" id="panel-clone">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Trộn 2 giọng có sẵn (Voice Blender)</h2>
+            <p class="hint">Pha trộn 2 giọng bất kỳ theo tỷ lệ để tạo giọng mới hoàn toàn tự nhiên — không cần file ghi âm</p>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="blendName">Tên giọng mới</label>
+            <input id="blendName" type="text" placeholder="Ví dụ: Bắc Nam dịu dàng..." />
+          </div>
+          <div>
+            <label class="field-label" for="blendVoiceA">Giọng A</label>
+            <select id="blendVoiceA"></select>
+          </div>
+          <div>
+            <label class="field-label" for="blendVoiceB">Giọng B</label>
+            <select id="blendVoiceB"></select>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label class="field-label" for="blendWeight">Tỷ lệ trộn (Giọng A / Giọng B)</label>
+          <div class="slider-row">
+            <input id="blendWeight" type="range" min="10" max="90" step="5" value="50" />
+            <span class="slider-val" id="blendWeightVal" style="min-width:96px">50% A / 50% B</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="saveBlendBtn" class="btn btn-primary">Tạo &amp; Lưu giọng trộn</button>
+          <span class="status" id="blendStatus"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Lưu giọng Clone cố định</h2>
+            <p class="hint">Tải file ghi âm 3–10 giây hoặc thu trực tiếp từ Micro — lưu 1 lần để dùng mãi mãi cho cả Streaming</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="cloneName">Tên giọng mới</label>
+            <input id="cloneName" type="text" placeholder="Ví dụ: Giọng của tôi, MC Nam..." />
+          </div>
+          <div>
+            <label class="field-label" for="cloneFile">Chọn file ghi âm mẫu (WAV / MP3 / OGG)</label>
+            <input id="cloneFile" class="file-input" type="file" accept="audio/*" />
+          </div>
+        </div>
+
+        <div class="mic-card">
+          <div class="section-head" style="margin-bottom:4px">
+            <span style="font-size:0.86rem;font-weight:600">Hoặc thu âm trực tiếp từ Micro (khuyên 5–8 giây trong phòng yên tĩnh)</span>
+            <span id="micTimer" style="font-family:var(--font-mono);font-size:0.84rem;color:var(--text-muted)">00:00</span>
+          </div>
+          <div class="mic-row">
+            <button id="startRecBtn" class="btn btn-secondary btn-sm">
+              <span class="rec-dot"></span> Bắt đầu thu âm
+            </button>
+            <button id="stopRecBtn" class="btn btn-danger btn-sm" disabled>Dừng thu</button>
+            <span class="hint" id="micStatus">Chưa có bản thu nào</span>
+          </div>
+          <audio id="micPreview" controls style="display:none;margin-top:10px"></audio>
+        </div>
+
+        <div class="actions">
+          <button id="saveCloneBtn" class="btn btn-primary">Lưu giọng Clone</button>
+          <span class="status" id="cloneStatus"></span>
+        </div>
+
+        <div id="customVoicesList" style="margin-top:18px"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: DICTIONARY -->
+    <section class="panel" id="panel-dict">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Từ điển phát âm (dictionary.json)</h2>
+            <p class="hint">Sửa cách đọc các từ viết tắt, thuật ngữ chuyên ngành hoặc tên riêng</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="dictKey">Từ gốc (nguyên từ, phân biệt hoa/thường)</label>
+            <input id="dictKey" type="text" placeholder="Ví dụ: CRM, VNĐ, K/h..." />
+          </div>
+          <div>
+            <label class="field-label" for="dictVal">Cách đọc mong muốn</label>
+            <input id="dictVal" type="text" placeholder="Ví dụ: xi a em, Việt Nam đồng..." />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="addDictBtn" class="btn btn-primary">Thêm / Cập nhật</button>
+          <span class="status" id="dictStatus"></span>
+        </div>
+
+        <div id="dictList" style="margin-top:16px"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: API -->
+    <section class="panel" id="panel-api">
+      <div class="card">
+        <h2 class="section-title" style="margin-bottom:10px">Tích hợp API lên Web / App</h2>
+
+        <label class="field-label">1. Chuẩn OpenAI TTS (hỗ trợ chỉnh tốc độ <code>speed</code> &amp; <code>mp3</code> / <code>wav</code> / <code>opus</code>)</label>
+        <pre>const res = await fetch("http://127.0.0.1:8001/v1/audio/speech", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    model: "vieneu-v3-turbo",
+    input: "Xin chào! Đây là API giọng nói tiếng Việt siêu nhanh.",
+    voice: "Mai Anh",
+    speed: 1.1,
+    response_format: "mp3"
+  })
+});
+const blob = await res.blob();
+new Audio(URL.createObjectURL(blob)).play();</pre>
+
+        <label class="field-label">2. Streaming thời gian thực (~0.5s ra tiếng đầu tiên)</label>
+        <pre>POST http://127.0.0.1:8001/v1/tts-stream
+Body: {"text": "...", "voice": "Mai Anh", "speed": 1.0, "sample_rate": 48000}
+Response: Int16 PCM mono stream (đọc qua res.body.getReader())</pre>
+
+        <label class="field-label">3. Lồng tiếng .SRT hoặc Hội thoại đa giọng qua API</label>
+        <pre>POST /v1/jobs/srt      {"srt_content": "...", "voice": "Mai Anh", "auto_fit": true, "format": "wav"}
+POST /v1/jobs/dialogue {"script": "[Mai Anh]: Xin chào\n[Hải Đăng]: Chào bạn", "format": "mp3"}
+GET  /v1/jobs/{job_id}          -> theo dõi tiến trình (%)
+GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ---------- Theme (Light default, subtle dark toggle) ----------
+    const themeToggle = document.getElementById("themeToggle");
+    function applyTheme(t) {
+      if (t === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        themeToggle.textContent = "Giao diện sáng";
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        themeToggle.textContent = "Giao diện tối";
+      }
+      localStorage.setItem("vieneu_theme", t);
+    }
+    applyTheme(localStorage.getItem("vieneu_theme") || "light");
+    themeToggle.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      applyTheme(isDark ? "light" : "dark");
+    });
+
+    // ---------- Navigation Tabs ----------
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // ---------- Elements ----------
+    const engineBadge = document.getElementById("engineBadge");
+    const voiceSelect = document.getElementById("voiceSelect");
+    const srtVoice = document.getElementById("srtVoice");
+    const dlgDefaultVoice = document.getElementById("dlgDefaultVoice");
+    const dlgInsertVoice = document.getElementById("dlgInsertVoice");
+
+    const speedInput = document.getElementById("speedInput");
+    const speedVal = document.getElementById("speedVal");
+    const pitchInput = document.getElementById("pitchInput");
+    const pitchVal = document.getElementById("pitchVal");
+    const blendVoiceA = document.getElementById("blendVoiceA");
+    const blendVoiceB = document.getElementById("blendVoiceB");
+    const blendWeight = document.getElementById("blendWeight");
+    const blendWeightVal = document.getElementById("blendWeightVal");
+    const tempInput = document.getElementById("tempInput");
+    const tempVal = document.getElementById("tempVal");
+    const precisionSelect = document.getElementById("precisionSelect");
+    const formatSelect = document.getElementById("formatSelect");
+    const srSelect = document.getElementById("srSelect");
+    const cleanMd = document.getElementById("cleanMd");
+    const normLoud = document.getElementById("normLoud");
+    const mathMode = document.getElementById("mathMode");
+    const fastNoRef = document.getElementById("fastNoRef");
+    const longPauseMs = document.getElementById("longPauseMs");
+    const textInput = document.getElementById("textInput");
+
+    const streamBtn = document.getElementById("streamBtn");
+    const fullBtn = document.getElementById("fullBtn");
+    const longJobBtn = document.getElementById("longJobBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const downloadLink = document.getElementById("downloadLink");
+    const statusText = document.getElementById("statusText");
+    const studioAudioBox = document.getElementById("studioAudioBox");
+    const audioPlayer = document.getElementById("audioPlayer");
+    const metaInfo = document.getElementById("metaInfo");
+    const cacheStats = document.getElementById("cacheStats");
+
+    const historyCard = document.getElementById("historyCard");
+    const historyList = document.getElementById("historyList");
+
+    let audioCtx = null;
+    let activeSources = [];
+    let abortCtrl = null;
+    let activeLongJobId = null;
+    let dictData = {};
+    let historyItems = [];
+
+    // Sliders display
+    const bindRange = (inp, out, fmt) => inp.addEventListener("input", () => { out.textContent = fmt(Number(inp.value)); });
+    bindRange(speedInput, speedVal, v => v.toFixed(2) + "×");
+    bindRange(pitchInput, pitchVal, v => (v > 0 ? "+" : "") + v.toFixed(1) + " st");
+    bindRange(blendWeight, blendWeightVal, v => `${v}% A / ${100 - v}% B`);
+    bindRange(tempInput, tempVal, v => v.toFixed(2));
+    bindRange(document.getElementById("srtSpeed"), document.getElementById("srtSpeedVal"), v => v.toFixed(2) + "×");
+    bindRange(document.getElementById("srtMaxFit"), document.getElementById("srtMaxFitVal"), v => v.toFixed(2) + "×");
+    bindRange(document.getElementById("dlgSpeed"), document.getElementById("dlgSpeedVal"), v => v.toFixed(2) + "×");
+
+    // Load .txt file into Studio
+    document.getElementById("loadTxtBtn").addEventListener("click", () => document.getElementById("txtFileInput").click());
+    document.getElementById("txtFileInput").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      textInput.value = await f.text();
+      statusText.textContent = `Đã nạp ${f.name} (${textInput.value.length} ký tự)`;
+      statusText.className = "status ok";
+    });
+    document.getElementById("clearTextBtn").addEventListener("click", () => { textInput.value = ""; textInput.focus(); });
+
+    // Load .srt file
+    document.getElementById("loadSrtBtn").addEventListener("click", () => document.getElementById("srtFileInput").click());
+    document.getElementById("srtFileInput").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById("srtInput").value = await f.text();
+      document.getElementById("srtStatus").textContent = `Đã nạp ${f.name}`;
+      document.getElementById("srtStatus").className = "status ok";
+    });
+
+    // Insert voice tag into dialogue
+    document.getElementById("dlgInsertBtn").addEventListener("click", () => {
+      const v = dlgInsertVoice.value;
+      const box = document.getElementById("dlgInput");
+      const prefix = (box.value && !box.value.endsWith("\n")) ? "\n" : "";
+      box.value += `${prefix}[${v}]: `;
+      box.focus();
+    });
+
+    function setStudioBusy(busy) {
+      streamBtn.disabled = busy;
+      fullBtn.disabled = busy;
+      longJobBtn.disabled = busy;
+      precisionSelect.disabled = busy;
+      stopBtn.disabled = !busy;
+    }
+
+    function stopAllAudio() {
+      if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
+      if (activeLongJobId) {
+        fetch(`/v1/jobs/${activeLongJobId}/cancel`, { method: "POST" }).catch(() => {});
+        activeLongJobId = null;
+      }
+      for (const s of activeSources) { try { s.stop(); } catch {} }
+      activeSources = [];
+      audioPlayer.pause();
+      audioPlayer.currentTime = 0;
+    }
+
+    stopBtn.addEventListener("click", () => {
+      stopAllAudio();
+      statusText.textContent = "Đã dừng.";
+      statusText.className = "status";
+      setStudioBusy(false);
+    });
+
+    function encodeWavFromInt16Chunks(chunks, sampleRate) {
+      let totalSamples = 0;
+      for (const c of chunks) totalSamples += c.length;
+      const dataLen = totalSamples * 2;
+      const buf = new ArrayBuffer(44 + dataLen);
+      const view = new DataView(buf);
+      const ws = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      ws(0, "RIFF");
+      view.setUint32(4, 36 + dataLen, true);
+      ws(8, "WAVE");
+      ws(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      ws(36, "data");
+      view.setUint32(40, dataLen, true);
+      const out = new Int16Array(buf, 44);
+      let off = 0;
+      for (const c of chunks) { out.set(c, off); off += c.length; }
+      return new Blob([buf], { type: "audio/wav" });
+    }
+
+    function addHistory(title, url, filename, metaText) {
+      historyItems.unshift({ title, url, filename, metaText });
+      if (historyItems.length > 10) {
+        const old = historyItems.pop();
+        try { URL.revokeObjectURL(old.url); } catch {}
+      }
+      renderHistory();
+    }
+
+    function renderHistory() {
+      if (historyItems.length === 0) {
+        historyCard.style.display = "none";
+        return;
+      }
+      historyCard.style.display = "block";
+      historyList.innerHTML = historyItems.map((it, i) => `
+        <div class="list-row">
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.title}</div>
+            <div style="font-size:0.78rem;color:var(--text-muted)">${it.metaText}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-secondary btn-sm" onclick="playHistory(${i})">Nghe</button>
+            <a class="btn btn-ghost btn-sm" href="${it.url}" download="${it.filename}">Tải</a>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.playHistory = (idx) => {
+      const it = historyItems[idx];
+      if (!it) return;
+      audioPlayer.src = it.url;
+      studioAudioBox.classList.add("show");
+      audioPlayer.play().catch(() => {});
+    };
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      for (const it of historyItems) { try { URL.revokeObjectURL(it.url); } catch {} }
+      historyItems = [];
+      renderHistory();
+    });
+
+    // ---------- Refresh Health, Voices, Dictionary ----------
+    function populateVoiceDropdown(sel, voices, defaultVoice, keepValue) {
+      const prev = keepValue ? sel.value : null;
+      sel.innerHTML = "";
+      for (const v of voices) {
+        const opt = document.createElement("option");
+        opt.value = v.id;
+        opt.textContent = v.label;
+        if ((prev && v.id === prev) || (!prev && v.id === defaultVoice)) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    async function refreshHealthAndVoices(keepSelected = true) {
+      const [vRes, hRes] = await Promise.all([fetch("/v1/voices"), fetch("/health")]);
+      const vData = await vRes.json();
+      const h = await hRes.json();
+
+      populateVoiceDropdown(voiceSelect, vData.voices, vData.default_voice, keepSelected);
+      populateVoiceDropdown(srtVoice, vData.voices, vData.default_voice, keepSelected);
+      populateVoiceDropdown(dlgDefaultVoice, vData.voices, vData.default_voice, keepSelected);
+      populateVoiceDropdown(dlgInsertVoice, vData.voices, vData.default_voice, keepSelected);
+      populateVoiceDropdown(blendVoiceA, vData.voices, vData.default_voice, keepSelected);
+      const secondVoice = (vData.voices.find(v => v.id !== vData.default_voice) || {}).id || vData.default_voice;
+      populateVoiceDropdown(blendVoiceB, vData.voices, secondVoice, keepSelected);
+
+      precisionSelect.value = h.precision || "int8";
+      engineBadge.textContent = `${(h.precision || "int8").toUpperCase()} · ${h.threads} luồng · ${h.preset_voices + h.custom_voices} giọng`;
+      cacheStats.textContent = `Disk Cache: ${h.cache.entries} câu (${h.cache.size_mb} / ${h.cache.max_mb} MB)`;
+
+      const customs = vData.voices.filter(v => v.type === "custom");
+      const listEl = document.getElementById("customVoicesList");
+      if (customs.length === 0) {
+        listEl.innerHTML = `<p class="hint">Chưa có giọng clone nào được lưu.</p>`;
+      } else {
+        listEl.innerHTML = `<label class="field-label">Giọng Clone đã lưu (${customs.length})</label>` + customs.map(c => `
+          <div class="list-row">
+            <span><strong>${c.name || c.label}</strong> <code>${c.id}</code></span>
+            <button class="btn btn-danger btn-sm" onclick="deleteCustomVoice('${c.id}')">Xóa</button>
+          </div>
+        `).join("");
+      }
+    }
+
+    async function refreshDictionary() {
+      const res = await fetch("/v1/dictionary");
+      const data = await res.json();
+      dictData = data.entries || {};
+      const keys = Object.keys(dictData);
+      const listEl = document.getElementById("dictList");
+      if (keys.length === 0) {
+        listEl.innerHTML = `<p class="hint">Từ điển đang trống.</p>`;
+      } else {
+        listEl.innerHTML = keys.map(k => `
+          <div class="list-row">
+            <span><strong>${k}</strong> &nbsp;→&nbsp; ${dictData[k]}</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteDictKey(${JSON.stringify(k).replace(/"/g, '&quot;')})">Xóa</button>
+          </div>
+        `).join("");
+      }
+    }
+
+    window.deleteCustomVoice = async (id) => {
+      await fetch(`/v1/voices/custom/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await refreshHealthAndVoices(false);
+    };
+
+    window.deleteDictKey = async (k) => {
+      delete dictData[k];
+      await fetch("/v1/dictionary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: dictData })
+      });
+      await refreshDictionary();
+    };
+
+    document.getElementById("addDictBtn").addEventListener("click", async () => {
+      const k = document.getElementById("dictKey").value.trim();
+      const v = document.getElementById("dictVal").value.trim();
+      const st = document.getElementById("dictStatus");
+      if (!k || !v) {
+        st.textContent = "Nhập đủ cả từ gốc và cách đọc.";
+        st.className = "status err";
+        return;
+      }
+      dictData[k] = v;
+      const res = await fetch("/v1/dictionary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: dictData })
+      });
+      if (res.ok) {
+        document.getElementById("dictKey").value = "";
+        document.getElementById("dictVal").value = "";
+        st.textContent = `Đã lưu "${k}" → "${v}"`;
+        st.className = "status ok";
+        await refreshDictionary();
+      }
+    });
+
+    document.getElementById("clearCacheBtn").addEventListener("click", async () => {
+      await fetch("/v1/cache", { method: "DELETE" });
+      await refreshHealthAndVoices(true);
+      statusText.textContent = "Đã xóa Disk Cache.";
+      statusText.className = "status ok";
+    });
+
+    precisionSelect.addEventListener("change", async () => {
+      const target = precisionSelect.value;
+      setStudioBusy(true);
+      stopBtn.disabled = true;
+      statusText.textContent = `Đang chuyển sang ${target.toUpperCase()}...`;
+      statusText.className = "status";
+      try {
+        const res = await fetch("/v1/switch-precision", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ precision: target })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const d = await res.json();
+        await refreshHealthAndVoices(true);
+        statusText.textContent = `Đã chuyển sang ${d.precision.toUpperCase()} (${d.reload_sec}s)`;
+        statusText.className = "status ok";
+      } catch (err) {
+        statusText.textContent = "Lỗi đổi model: " + err.message;
+        statusText.className = "status err";
+      } finally {
+        setStudioBusy(false);
+      }
+    });
+
+    // ---------- Studio Streaming ----------
+    streamBtn.addEventListener("click", async () => {
+      const text = textInput.value.trim();
+      if (!text) return;
+      stopAllAudio();
+      abortCtrl = new AbortController();
+      setStudioBusy(true);
+      statusText.textContent = "Đang kết nối streaming...";
+      statusText.className = "status";
+      downloadLink.style.display = "none";
+
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") await audioCtx.resume();
+
+        const t0 = performance.now();
+        const res = await fetch("/v1/tts-stream", {
+          method: "POST",
+          signal: abortCtrl.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            voice: voiceSelect.value,
+            speed: Number(speedInput.value),
+            pitch: Number(pitchInput.value),
+            temperature: Number(tempInput.value),
+            use_ref_codes: !fastNoRef.checked,
+            clean_markdown: cleanMd.checked,
+            math_mode: mathMode.checked,
+            normalize: normLoud.checked,
+            sample_rate: Number(srSelect.value),
+            use_cache: true
+          })
+        });
+        if (!res.ok) throw new Error(await res.text());
+
+        const sampleRate = Number(res.headers.get("X-Sample-Rate") || "48000");
+        const prec = (res.headers.get("X-Precision") || precisionSelect.value).toUpperCase();
+        const cacheHit = res.headers.get("X-Cache") || "MISS";
+        const reader = res.body.getReader();
+
+        const preBufferSamples = cacheHit === "HIT" ? 0 : Math.floor(sampleRate * 0.35);
+        let preQueue = [];
+        let preSamples = 0;
+        let playbackStarted = false;
+        let nextTime = 0;
+        let carry = null;
+        let firstAudioMs = null;
+        let totalSamples = 0;
+        const collected = [];
+
+        function schedulePcm(int16Arr) {
+          if (!int16Arr || int16Arr.length === 0) return;
+          const f32 = new Float32Array(int16Arr.length);
+          for (let i = 0; i < int16Arr.length; i++) f32[i] = int16Arr[i] / 32768.0;
+
+          const now = audioCtx.currentTime;
+          if (!playbackStarted || nextTime < now + 0.01) {
+            // Soft 4ms fade-in on start/recovery to prevent clicks
+            const fn = Math.min(Math.floor(sampleRate * 0.004), f32.length);
+            for (let i = 0; i < fn; i++) f32[i] *= (i / fn);
+            nextTime = now + 0.04;
+            playbackStarted = true;
+          }
+
+          const audioBuf = audioCtx.createBuffer(1, f32.length, sampleRate);
+          audioBuf.copyToChannel(f32, 0);
+          const src = audioCtx.createBufferSource();
+          src.buffer = audioBuf;
+          src.connect(audioCtx.destination);
+          activeSources.push(src);
+          src.start(nextTime);
+          nextTime += audioBuf.duration;
+
+          if (firstAudioMs === null) {
+            firstAudioMs = performance.now() - t0;
+            statusText.textContent = cacheHit === "HIT"
+              ? `Phát từ Cache (${firstAudioMs.toFixed(0)} ms)`
+              : `Đang phát trực tiếp (ra tiếng sau ${(firstAudioMs / 1000).toFixed(2)}s)`;
+            statusText.className = "status ok";
+          }
+        }
+
+        function flushPreQueue() {
+          if (preQueue.length === 0) return;
+          const merged = new Int16Array(preSamples);
+          let off = 0;
+          for (const q of preQueue) { merged.set(q, off); off += q.length; }
+          preQueue = [];
+          preSamples = 0;
+          schedulePcm(merged);
+        }
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (!value || value.length === 0) continue;
+
+          let bytes = value;
+          if (carry !== null) {
+            const merged = new Uint8Array(1 + value.length);
+            merged[0] = carry;
+            merged.set(value, 1);
+            bytes = merged;
+            carry = null;
+          }
+          if (bytes.length % 2 === 1) {
+            carry = bytes[bytes.length - 1];
+            bytes = bytes.subarray(0, bytes.length - 1);
+          }
+          if (bytes.length === 0) continue;
+
+          const aligned = bytes.byteOffset % 2 === 0
+            ? new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2)
+            : new Int16Array(bytes.slice().buffer);
+
+          const copy = new Int16Array(aligned);
+          collected.push(copy);
+          totalSamples += copy.length;
+
+          if (!playbackStarted && preBufferSamples > 0) {
+            preQueue.push(copy);
+            preSamples += copy.length;
+            if (preSamples >= preBufferSamples) {
+              flushPreQueue();
+            }
+          } else {
+            schedulePcm(copy);
+          }
+        }
+        if (!playbackStarted && preQueue.length > 0) {
+          flushPreQueue();
+        }
+
+        const totalSec = (performance.now() - t0) / 1000;
+        const durSec = totalSamples / sampleRate;
+        const rtf = durSec > 0 ? totalSec / durSec : 0;
+
+        const wavBlob = encodeWavFromInt16Chunks(collected, sampleRate);
+        const url = URL.createObjectURL(wavBlob);
+        const fn = `vieneu_${sampleRate}hz.wav`;
+        audioPlayer.src = url;
+        studioAudioBox.classList.add("show");
+        downloadLink.href = url;
+        downloadLink.download = fn;
+        downloadLink.style.display = "inline-flex";
+
+        statusText.textContent = "Hoàn tất";
+        statusText.className = "status ok";
+        metaInfo.innerHTML = `
+          <span>Chế độ: <strong>${prec} Stream</strong></span>
+          <span>Ra tiếng: <strong>${firstAudioMs ? (firstAudioMs / 1000).toFixed(2) : "?"}s</strong></span>
+          <span>Tổng tạo: <strong>${totalSec.toFixed(2)}s</strong></span>
+          <span>Độ dài: <strong>${durSec.toFixed(2)}s</strong></span>
+          <span>RTF: <strong>${rtf.toFixed(3)}</strong></span>
+          <span>Cache: <strong>${cacheHit}</strong></span>
+        `;
+        addHistory(text.slice(0, 70), url, fn, `${voiceSelect.value} · ${Number(speedInput.value).toFixed(2)}× · ${durSec.toFixed(1)}s`);
+        refreshHealthAndVoices(true);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          statusText.textContent = "Lỗi: " + err.message;
+          statusText.className = "status err";
+        }
+      } finally {
+        abortCtrl = null;
+        setStudioBusy(false);
+      }
+    });
+
+    // ---------- Studio Full Audio ----------
+    fullBtn.addEventListener("click", async () => {
+      const text = textInput.value.trim();
+      if (!text) return;
+      stopAllAudio();
+      abortCtrl = new AbortController();
+      setStudioBusy(true);
+      const fmt = formatSelect.value;
+      statusText.textContent = `Đang tạo ${fmt.toUpperCase()}...`;
+      statusText.className = "status";
+
+      try {
+        const t0 = performance.now();
+        const res = await fetch("/v1/tts", {
+          method: "POST",
+          signal: abortCtrl.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            voice: voiceSelect.value,
+            speed: Number(speedInput.value),
+            pitch: Number(pitchInput.value),
+            temperature: Number(tempInput.value),
+            use_ref_codes: !fastNoRef.checked,
+            clean_markdown: cleanMd.checked,
+            math_mode: mathMode.checked,
+            normalize: normLoud.checked,
+            sample_rate: Number(srSelect.value),
+            format: fmt,
+            use_cache: true
+          })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const blob = await res.blob();
+        const elapsed = (performance.now() - t0) / 1000;
+        const genMs = res.headers.get("X-Generation-Time-Ms");
+        const durSec = res.headers.get("X-Audio-Duration-Sec");
+        const rtf = res.headers.get("X-RTF");
+        const cacheHit = res.headers.get("X-Cache") || "MISS";
+        const srOut = Number(res.headers.get("X-Sample-Rate") || srSelect.value);
+
+        const url = URL.createObjectURL(blob);
+        const fn = `vieneu_pro.${fmt}`;
+        audioPlayer.src = url;
+        studioAudioBox.classList.add("show");
+        audioPlayer.play().catch(() => {});
+        downloadLink.href = url;
+        downloadLink.download = fn;
+        downloadLink.style.display = "inline-flex";
+
+        statusText.textContent = cacheHit === "HIT" ? "Trả về từ Disk Cache" : "Hoàn tất";
+        statusText.className = "status ok";
+        metaInfo.innerHTML = `
+          <span>Định dạng: <strong>${fmt.toUpperCase()} (${srOut/1000} kHz)</strong></span>
+          <span>Dung lượng: <strong>${(blob.size / 1024).toFixed(1)} KB</strong></span>
+          <span>Tạo trong: <strong>${genMs ? (Number(genMs)/1000).toFixed(2) : elapsed.toFixed(2)}s</strong></span>
+          <span>Độ dài: <strong>${durSec}s</strong></span>
+          <span>RTF: <strong>${rtf}</strong></span>
+          <span>Cache: <strong>${cacheHit}</strong></span>
+        `;
+        addHistory(text.slice(0, 70), url, fn, `${voiceSelect.value} · ${fmt.toUpperCase()} · ${durSec}s`);
+        refreshHealthAndVoices(true);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          statusText.textContent = "Lỗi: " + err.message;
+          statusText.className = "status err";
+        }
+      } finally {
+        abortCtrl = null;
+        setStudioBusy(false);
+      }
+    });
+
+    // ---------- Generic Progress Job Runner (Long Text, SRT, Dialogue) ----------
+    async function runTrackedJob(opts) {
+      const { endpoint, payload, progressWrap, progressFill, progressMsg, progressPct, statusEl, audioBox, audioEl, downloadEl, metricsEl, onJobId, onDone } = opts;
+      progressWrap.classList.add("show");
+      progressFill.style.width = "0%";
+      progressPct.textContent = "0%";
+      progressMsg.textContent = "Đang khởi tạo...";
+      downloadEl.style.display = "none";
+      statusEl.textContent = "Đang xử lý...";
+      statusEl.className = "status";
+
+      const startRes = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!startRes.ok) throw new Error(await startRes.text());
+      let job = await startRes.json();
+      if (onJobId) onJobId(job.id);
+
+      while (job.status === "running") {
+        await new Promise(r => setTimeout(r, 350));
+        const poll = await fetch(`/v1/jobs/${job.id}`);
+        if (!poll.ok) throw new Error("Mất kết nối theo dõi tiến trình.");
+        job = await poll.json();
+        progressFill.style.width = `${job.percent}%`;
+        progressPct.textContent = `${job.percent}%`;
+        progressMsg.textContent = job.message || "Đang xử lý...";
+      }
+
+      if (job.status === "cancelled") {
+        statusEl.textContent = "Đã hủy tác vụ.";
+        statusEl.className = "status";
+        return null;
+      }
+      if (job.status === "error") {
+        throw new Error(job.error || "Lỗi xử lý tác vụ.");
+      }
+
+      const audioRes = await fetch(`/v1/jobs/${job.id}/download`);
+      if (!audioRes.ok) throw new Error("Không tải được kết quả audio.");
+      const blob = await audioRes.blob();
+      const url = URL.createObjectURL(blob);
+
+      audioEl.src = url;
+      audioBox.classList.add("show");
+      downloadEl.href = url;
+      downloadEl.download = job.filename;
+      downloadEl.style.display = "inline-flex";
+
+      progressFill.style.width = "100%";
+      progressPct.textContent = "100%";
+      progressMsg.textContent = "Hoàn tất";
+      statusEl.textContent = `Hoàn tất trong ${job.elapsed_sec}s`;
+      statusEl.className = "status ok";
+
+      if (onDone) onDone(job, blob, url);
+      refreshHealthAndVoices(true);
+      return job;
+    }
+
+    // Studio Long Text Job
+    longJobBtn.addEventListener("click", async () => {
+      const text = textInput.value.trim();
+      if (!text) return;
+      stopAllAudio();
+      setStudioBusy(true);
+      try {
+        await runTrackedJob({
+          endpoint: "/v1/jobs/long-text",
+          payload: {
+            text,
+            voice: voiceSelect.value,
+            speed: Number(speedInput.value),
+            pitch: Number(pitchInput.value),
+            temperature: Number(tempInput.value),
+            pause_ms: Number(longPauseMs.value || 300),
+            normalize: normLoud.checked,
+            clean_markdown: cleanMd.checked,
+            math_mode: mathMode.checked,
+            sample_rate: Number(srSelect.value),
+            format: formatSelect.value
+          },
+          progressWrap: document.getElementById("studioProgressWrap"),
+          progressFill: document.getElementById("studioProgressFill"),
+          progressMsg: document.getElementById("studioProgressMsg"),
+          progressPct: document.getElementById("studioProgressPct"),
+          statusEl: statusText,
+          audioBox: studioAudioBox,
+          audioEl: audioPlayer,
+          downloadEl: downloadLink,
+          metricsEl: metaInfo,
+          onJobId: (id) => { activeLongJobId = id; },
+          onDone: (job, blob, url) => {
+            const dur = (job.meta.dur_sec || 0).toFixed(2);
+            metaInfo.innerHTML = `
+              <span>Số đoạn: <strong>${job.meta.segments}</strong></span>
+              <span>Độ dài: <strong>${dur}s</strong></span>
+              <span>Dung lượng: <strong>${(blob.size / 1024).toFixed(1)} KB</strong></span>
+              <span>Thời gian tạo: <strong>${job.elapsed_sec}s</strong></span>
+            `;
+            addHistory(`[Bài dài] ${text.slice(0, 60)}`, url, job.filename, `${job.meta.segments} đoạn · ${dur}s`);
+          }
+        });
+      } catch (err) {
+        statusText.textContent = "Lỗi: " + err.message;
+        statusText.className = "status err";
+      } finally {
+        activeLongJobId = null;
+        setStudioBusy(false);
+      }
+    });
+
+    // SRT Job
+    let activeSrtJobId = null;
+    const runSrtBtn = document.getElementById("runSrtBtn");
+    const cancelSrtBtn = document.getElementById("cancelSrtBtn");
+    cancelSrtBtn.addEventListener("click", () => {
+      if (activeSrtJobId) fetch(`/v1/jobs/${activeSrtJobId}/cancel`, { method: "POST" }).catch(() => {});
+    });
+    runSrtBtn.addEventListener("click", async () => {
+      const srt = document.getElementById("srtInput").value.trim();
+      if (!srt) return;
+      runSrtBtn.disabled = true;
+      cancelSrtBtn.disabled = false;
+      try {
+        await runTrackedJob({
+          endpoint: "/v1/jobs/srt",
+          payload: {
+            srt_content: srt,
+            voice: srtVoice.value,
+            speed: Number(document.getElementById("srtSpeed").value),
+            temperature: Number(tempInput.value),
+            auto_fit: document.getElementById("srtAutoFit").checked,
+            max_fit_speed: Number(document.getElementById("srtMaxFit").value),
+            normalize: document.getElementById("srtNorm").checked,
+            clean_markdown: true,
+            sample_rate: 48000,
+            format: document.getElementById("srtFormat").value
+          },
+          progressWrap: document.getElementById("srtProgressWrap"),
+          progressFill: document.getElementById("srtProgressFill"),
+          progressMsg: document.getElementById("srtProgressMsg"),
+          progressPct: document.getElementById("srtProgressPct"),
+          statusEl: document.getElementById("srtStatus"),
+          audioBox: document.getElementById("srtAudioBox"),
+          audioEl: document.getElementById("srtAudio"),
+          downloadEl: document.getElementById("srtDownload"),
+          metricsEl: document.getElementById("srtMetrics"),
+          onJobId: (id) => { activeSrtJobId = id; },
+          onDone: (job, blob) => {
+            document.getElementById("srtMetrics").innerHTML = `
+              <span>Số dòng phụ đề: <strong>${job.meta.cues}</strong></span>
+              <span>Auto-fit tốc độ: <strong>${job.meta.auto_fitted} câu</strong></span>
+              <span>Tổng thời lượng: <strong>${(job.meta.dur_sec || 0).toFixed(2)}s</strong></span>
+              <span>Dung lượng: <strong>${(blob.size / 1024).toFixed(1)} KB</strong></span>
+            `;
+          }
+        });
+      } catch (err) {
+        document.getElementById("srtStatus").textContent = "Lỗi: " + err.message;
+        document.getElementById("srtStatus").className = "status err";
+      } finally {
+        activeSrtJobId = null;
+        runSrtBtn.disabled = false;
+        cancelSrtBtn.disabled = true;
+      }
+    });
+
+    // Dialogue Job
+    let activeDlgJobId = null;
+    const runDlgBtn = document.getElementById("runDlgBtn");
+    const cancelDlgBtn = document.getElementById("cancelDlgBtn");
+    cancelDlgBtn.addEventListener("click", () => {
+      if (activeDlgJobId) fetch(`/v1/jobs/${activeDlgJobId}/cancel`, { method: "POST" }).catch(() => {});
+    });
+    runDlgBtn.addEventListener("click", async () => {
+      const script = document.getElementById("dlgInput").value.trim();
+      if (!script) return;
+      runDlgBtn.disabled = true;
+      cancelDlgBtn.disabled = false;
+      try {
+        await runTrackedJob({
+          endpoint: "/v1/jobs/dialogue",
+          payload: {
+            script,
+            default_voice: dlgDefaultVoice.value,
+            speed: Number(document.getElementById("dlgSpeed").value),
+            temperature: Number(tempInput.value),
+            pause_ms: Number(document.getElementById("dlgPause").value || 350),
+            normalize: true,
+            clean_markdown: true,
+            sample_rate: 48000,
+            format: document.getElementById("dlgFormat").value
+          },
+          progressWrap: document.getElementById("dlgProgressWrap"),
+          progressFill: document.getElementById("dlgProgressFill"),
+          progressMsg: document.getElementById("dlgProgressMsg"),
+          progressPct: document.getElementById("dlgProgressPct"),
+          statusEl: document.getElementById("dlgStatus"),
+          audioBox: document.getElementById("dlgAudioBox"),
+          audioEl: document.getElementById("dlgAudio"),
+          downloadEl: document.getElementById("dlgDownload"),
+          metricsEl: document.getElementById("dlgMetrics"),
+          onJobId: (id) => { activeDlgJobId = id; },
+          onDone: (job, blob) => {
+            document.getElementById("dlgMetrics").innerHTML = `
+              <span>Số lượt thoại: <strong>${job.meta.turns}</strong></span>
+              <span>Nhân vật: <strong>${(job.meta.speakers || []).join(", ")}</strong></span>
+              <span>Thời lượng: <strong>${(job.meta.dur_sec || 0).toFixed(2)}s</strong></span>
+              <span>Dung lượng: <strong>${(blob.size / 1024).toFixed(1)} KB</strong></span>
+            `;
+          }
+        });
+      } catch (err) {
+        document.getElementById("dlgStatus").textContent = "Lỗi: " + err.message;
+        document.getElementById("dlgStatus").className = "status err";
+      } finally {
+        activeDlgJobId = null;
+        runDlgBtn.disabled = false;
+        cancelDlgBtn.disabled = true;
+      }
+    });
+
+    // ---------- Direct Mic Recorder for Voice Cloning ----------
+    const startRecBtn = document.getElementById("startRecBtn");
+    const stopRecBtn = document.getElementById("stopRecBtn");
+    const micTimer = document.getElementById("micTimer");
+    const micStatus = document.getElementById("micStatus");
+    const micPreview = document.getElementById("micPreview");
+
+    let recStream = null;
+    let recCtx = null;
+    let recNode = null;
+    let recChunks = [];
+    let recTimerId = null;
+    let recStartAt = 0;
+    let recordedWavBlob = null;
+
+    startRecBtn.addEventListener("click", async () => {
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = recCtx.createMediaStreamSource(recStream);
+        recNode = recCtx.createScriptProcessor(4096, 1, 1);
+        recChunks = [];
+        recNode.onaudioprocess = (ev) => {
+          const ch = ev.inputBuffer.getChannelData(0);
+          const i16 = new Int16Array(ch.length);
+          for (let i = 0; i < ch.length; i++) {
+            const s = Math.max(-1, Math.min(1, ch[i]));
+            i16[i] = s < 0 ? s * 32768 : s * 32767;
+          }
+          recChunks.push(i16);
+        };
+        src.connect(recNode);
+        recNode.connect(recCtx.destination);
+
+        recordedWavBlob = null;
+        recStartAt = Date.now();
+        startRecBtn.disabled = true;
+        stopRecBtn.disabled = false;
+        micStatus.textContent = "Đang thu âm... hãy đọc tự nhiên 5–8 giây rồi bấm Dừng thu";
+        recTimerId = setInterval(() => {
+          const s = Math.floor((Date.now() - recStartAt) / 1000);
+          micTimer.textContent = `00:${String(s).padStart(2, "0")}`;
+        }, 250);
+      } catch (err) {
+        micStatus.textContent = "Không truy cập được Micro: " + err.message;
+      }
+    });
+
+    stopRecBtn.addEventListener("click", () => {
+      if (recTimerId) { clearInterval(recTimerId); recTimerId = null; }
+      const sr = recCtx ? recCtx.sampleRate : 48000;
+      if (recNode) { try { recNode.disconnect(); } catch {} recNode = null; }
+      if (recCtx) { try { recCtx.close(); } catch {} recCtx = null; }
+      if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+
+      recordedWavBlob = encodeWavFromInt16Chunks(recChunks, sr);
+      micPreview.src = URL.createObjectURL(recordedWavBlob);
+      micPreview.style.display = "block";
+      micStatus.textContent = `Đã thu xong (${(recordedWavBlob.size / 1024).toFixed(0)} KB). Bấm "Lưu giọng Clone" bên dưới!`;
+      startRecBtn.disabled = false;
+      stopRecBtn.disabled = true;
+    });
+
+    document.getElementById("saveBlendBtn").addEventListener("click", async () => {
+      const name = document.getElementById("blendName").value.trim();
+      const st = document.getElementById("blendStatus");
+      if (!name) {
+        st.textContent = "Vui lòng nhập tên giọng trộn.";
+        st.className = "status err";
+        return;
+      }
+      const btn = document.getElementById("saveBlendBtn");
+      btn.disabled = true;
+      st.textContent = "Đang tạo giọng trộn...";
+      st.className = "status";
+      try {
+        const res = await fetch("/v1/voices/blend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            voice_a: blendVoiceA.value,
+            voice_b: blendVoiceB.value,
+            weight_a: Number(blendWeight.value) / 100.0
+          })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        document.getElementById("blendName").value = "";
+        st.textContent = `Đã lưu giọng "${data.voice.name}" — chọn ngay ở tab Đọc văn bản!`;
+        st.className = "status ok";
+        await refreshHealthAndVoices(false);
+        voiceSelect.value = data.voice.id;
+      } catch (err) {
+        st.textContent = "Lỗi: " + err.message;
+        st.className = "status err";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("saveCloneBtn").addEventListener("click", async () => {
+      const name = document.getElementById("cloneName").value.trim();
+      const fileInp = document.getElementById("cloneFile");
+      const st = document.getElementById("cloneStatus");
+      const audioBlob = (fileInp.files && fileInp.files.length > 0) ? fileInp.files[0] : recordedWavBlob;
+      const filename = (fileInp.files && fileInp.files.length > 0) ? fileInp.files[0].name : "mic_recording.wav";
+
+      if (!name || !audioBlob) {
+        st.textContent = "Nhập tên giọng và chọn file ghi âm (hoặc thu từ Micro).";
+        st.className = "status err";
+        return;
+      }
+
+      const btn = document.getElementById("saveCloneBtn");
+      btn.disabled = true;
+      st.textContent = "Đang tách đặc trưng giọng nói (~2–3 giây)...";
+      st.className = "status";
+      try {
+        const form = new FormData();
+        form.append("name", name);
+        form.append("ref_audio", audioBlob, filename);
+        const res = await fetch("/v1/voices/custom", { method: "POST", body: form });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        document.getElementById("cloneName").value = "";
+        fileInp.value = "";
+        recordedWavBlob = null;
+        st.textContent = `Đã lưu giọng "${data.voice.name}" — có thể chọn ngay ở tab Đọc văn bản!`;
+        st.className = "status ok";
+        await refreshHealthAndVoices(false);
+        voiceSelect.value = data.voice.id;
+      } catch (err) {
+        st.textContent = "Lỗi: " + err.message;
+        st.className = "status err";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Initial load
+    Promise.all([refreshHealthAndVoices(false), refreshDictionary()]).catch(() => {
+      statusText.textContent = "Không kết nối được tới server.";
+      statusText.className = "status err";
+    });
+  </script>
+</body>
+</html>

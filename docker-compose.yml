@@ -1,0 +1,16 @@
+services:
+  vieneu-tts-local:
+    build: .
+    container_name: vieneu-tts-local
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./models:/app/models
+      - ./cache:/app/cache
+      - ./custom_voices:/app/custom_voices
+      - ./settings.json:/app/settings.json
+      - ./dictionary.json:/app/dictionary.json
+    environment:
+      - VIENEU_NO_BROWSER=1
+      - HF_HUB_CACHE=/app/models/hf_cache
+    restart: unless-stopped

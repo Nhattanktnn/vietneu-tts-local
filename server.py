@@ -1,0 +1,623 @@
+from __future__ import annotations
+
+import hmac
+import os
+import tempfile
+import threading
+import time
+import uuid
+from collections import OrderedDict
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from pydantic import BaseModel, Field
+
+from tts_service import VieNeuProService, encode_audio
+
+STATIC_DIR = Path(__file__).parent / "static"
+service: VieNeuProService | None = None
+
+# Lightweight in-memory job registry for progress-tracked SRT / Dialogue / Long-text synthesis
+MAX_JOBS = 20
+jobs_lock = threading.Lock()
+jobs: OrderedDict[str, dict[str, Any]] = OrderedDict()
+
+
+def _create_job(kind: str, fmt: str, filename: str) -> dict[str, Any]:
+    job_id = uuid.uuid4().hex[:12]
+    job = {
+        "id": job_id,
+        "kind": kind,
+        "status": "running",
+        "current": 0,
+        "total": 1,
+        "percent": 0,
+        "message": "Đang chuẩn bị...",
+        "error": None,
+        "format": fmt,
+        "filename": filename,
+        "media_type": "audio/wav",
+        "audio_bytes": None,
+        "meta": {},
+        "started_at": time.perf_counter(),
+        "elapsed_sec": 0.0,
+        "cancel_event": threading.Event(),
+    }
+    with jobs_lock:
+        jobs[job_id] = job
+        while len(jobs) > MAX_JOBS:
+            jobs.popitem(last=False)
+    return job
+
+
+def _job_public(job: dict[str, Any]) -> dict[str, Any]:
+    elapsed = job["elapsed_sec"] if job["status"] != "running" else round(time.perf_counter() - job["started_at"], 2)
+    return {
+        "id": job["id"],
+        "kind": job["kind"],
+        "status": job["status"],
+        "current": job["current"],
+        "total": job["total"],
+        "percent": job["percent"],
+        "message": job["message"],
+        "error": job["error"],
+        "format": job["format"],
+        "filename": job["filename"],
+        "size_bytes": len(job["audio_bytes"]) if job["audio_bytes"] else 0,
+        "meta": job["meta"],
+        "elapsed_sec": elapsed,
+    }
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    global service
+    service = VieNeuProService()
+    yield
+
+
+app = FastAPI(
+    title="VieNeu-TTS v3 Turbo Pro API",
+    version="4.0.0",
+    description=(
+        "VieNeu-TTS v3 Turbo ONNX CPU bản nâng cấp toàn diện: chỉnh tốc độ giữ cao độ, "
+        "đọc .srt khớp timeline (auto-fit), hội thoại đa giọng, đọc văn bản dài có thanh tiến trình, "
+        "Streaming ~0.5s, Disk Cache, từ điển phát âm, lưu giọng Clone và OpenAI-compatible API."
+    ),
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=[
+        "X-Generation-Time-Ms",
+        "X-Audio-Duration-Sec",
+        "X-RTF",
+        "X-Voice",
+        "X-Sample-Rate",
+        "X-Precision",
+        "X-Cache",
+    ],
+)
+
+
+def _require_service() -> VieNeuProService:
+    if service is None:
+        raise HTTPException(status_code=503, detail="VieNeu Pro chưa khởi động xong.")
+    return service
+
+
+def _check_api_key(authorization: str | None, x_api_key: str | None) -> None:
+    svc = _require_service()
+    expected = str(svc.settings.get("api_key", "")).strip()
+    if not expected:
+        return
+    token = ""
+    if x_api_key:
+        token = x_api_key.strip()
+    elif authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    if not token or not hmac.compare_digest(token, expected):
+        raise HTTPException(status_code=401, detail="Thiếu hoặc sai api_key.")
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=25000)
+    voice: str = Field("", description="Tên giọng sẵn hoặc mã giọng clone/trộn")
+    speed: float | None = Field(None, ge=0.5, le=2.0, description="Tốc độ đọc (0.75-1.50)")
+    pitch: float | None = Field(None, ge=-4.0, le=4.0, description="Cao độ giọng (-3 đến +3 bán cung)")
+    temperature: float | None = Field(None, ge=0.1, le=1.5)
+    use_ref_codes: bool | None = Field(None)
+    clean_markdown: bool | None = Field(None)
+    math_mode: bool | None = Field(None)
+    normalize: bool | None = Field(None)
+    use_cache: bool | None = Field(None)
+    sample_rate: int | None = Field(None, description="48000 hoặc 24000")
+    format: str = Field("wav", pattern="^(wav|mp3|ogg|opus)$")
+
+
+class BlendVoiceRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+    voice_a: str = Field(..., min_length=1)
+    voice_b: str = Field(..., min_length=1)
+    weight_a: float = Field(0.5, ge=0.05, le=0.95)
+
+
+class OpenAISpeechRequest(BaseModel):
+    model: str = Field("vieneu-v3-turbo")
+    input: str = Field(..., min_length=1, max_length=25000)
+    voice: str = Field("")
+    speed: float = Field(1.0, ge=0.5, le=2.0)
+    response_format: str = Field("wav", description="wav | mp3 | opus | ogg")
+
+
+class DialogueJobRequest(BaseModel):
+    script: str = Field(..., min_length=1, max_length=100000)
+    default_voice: str = Field("")
+    speed: float = Field(1.0, ge=0.5, le=2.0)
+    temperature: float = Field(0.7, ge=0.1, le=1.5)
+    pause_ms: int = Field(350, ge=0, le=3000)
+    normalize: bool = Field(True)
+    clean_markdown: bool = Field(True)
+    sample_rate: int = Field(48000)
+    format: str = Field("mp3", pattern="^(wav|mp3|ogg|opus)$")
+
+
+class LongTextJobRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=200000)
+    voice: str = Field("")
+    speed: float = Field(1.0, ge=0.5, le=2.0)
+    temperature: float = Field(0.7, ge=0.1, le=1.5)
+    pause_ms: int = Field(300, ge=0, le=3000)
+    normalize: bool = Field(True)
+    clean_markdown: bool = Field(True)
+    math_mode: bool = Field(False)
+    sample_rate: int = Field(48000)
+    format: str = Field("mp3", pattern="^(wav|mp3|ogg|opus)$")
+
+
+class SrtTextJobRequest(BaseModel):
+    srt_content: str = Field(..., min_length=1, max_length=500000)
+    voice: str = Field("")
+    speed: float = Field(1.0, ge=0.5, le=2.0)
+    temperature: float = Field(0.7, ge=0.1, le=1.5)
+    auto_fit: bool = Field(True)
+    max_fit_speed: float = Field(1.35, ge=1.0, le=1.8)
+    normalize: bool = Field(True)
+    clean_markdown: bool = Field(True)
+    sample_rate: int = Field(48000)
+    format: str = Field("wav", pattern="^(wav|mp3|ogg|opus)$")
+
+
+class PrecisionRequest(BaseModel):
+    precision: str = Field(..., pattern="^(int8|fp32)$")
+
+
+class DictionaryUpdateRequest(BaseModel):
+    entries: dict[str, str]
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/health")
+def health():
+    svc = _require_service()
+    return {
+        "status": "ok",
+        "model": "VieNeu-TTS v3 Turbo Pro (ONNX CPU)",
+        "precision": svc.precision,
+        "threads": svc.threads,
+        "sample_rate": svc.sample_rate,
+        "output_sample_rate": svc.settings.get("output_sample_rate", 48000),
+        "default_voice": svc.default_voice,
+        "preset_voices": len(svc.preset_voices),
+        "custom_voices": len(svc.custom_voices),
+        "dictionary_entries": len(svc.dictionary),
+        "cache": svc.cache.stats(),
+        "api_key_protected": bool(str(svc.settings.get("api_key", "")).strip()),
+    }
+
+
+@app.get("/v1/voices")
+def list_voices():
+    svc = _require_service()
+    return {
+        "default_voice": svc.default_voice,
+        "precision": svc.precision,
+        "voices": svc.list_all_voices(),
+    }
+
+
+@app.post("/v1/voices/custom")
+async def create_custom_voice(
+    name: str = Form(...),
+    ref_audio: UploadFile = File(...),
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    data = await ref_audio.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="File ghi âm mẫu trống.")
+    suffix = Path(ref_audio.filename or "ref.wav").suffix or ".wav"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(data)
+        tmp_path = tmp.name
+    try:
+        info = svc.enroll_custom_voice(name, tmp_path)
+        return {"status": "ok", "voice": info}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi lưu giọng clone: {exc}") from exc
+    finally:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+
+
+@app.post("/v1/voices/blend")
+def create_blended_voice(
+    req: BlendVoiceRequest,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    try:
+        info = svc.blend_voices(req.name, req.voice_a, req.voice_b, req.weight_a)
+        return {"status": "ok", "voice": info}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi trộn giọng: {exc}") from exc
+
+
+@app.delete("/v1/voices/custom/{voice_id}")
+def remove_custom_voice(
+    voice_id: str,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    if not svc.delete_custom_voice(voice_id):
+        raise HTTPException(status_code=404, detail="Không tìm thấy giọng clone này.")
+    return {"status": "ok", "deleted": voice_id}
+
+
+@app.get("/v1/dictionary")
+def get_dictionary():
+    svc = _require_service()
+    return {"entries": svc.dictionary}
+
+
+@app.post("/v1/dictionary")
+def set_dictionary(
+    req: DictionaryUpdateRequest,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    updated = svc.update_dictionary(req.entries)
+    return {"status": "ok", "entries": updated}
+
+
+@app.post("/v1/switch-precision")
+def switch_precision(
+    req: PrecisionRequest,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    return svc.switch_precision(req.precision)
+
+
+@app.delete("/v1/cache")
+def clear_cache(
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    removed = svc.cache.clear()
+    return {"status": "ok", "removed": removed}
+
+
+@app.post("/v1/tts")
+def tts_endpoint(
+    req: TTSRequest,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    try:
+        audio, meta = svc.synthesize(
+            req.text,
+            voice=req.voice,
+            speed=req.speed,
+            pitch=req.pitch,
+            temperature=req.temperature,
+            use_ref_codes=req.use_ref_codes,
+            clean_markdown=req.clean_markdown,
+            math_mode=req.math_mode,
+            normalize=req.normalize,
+            use_cache=req.use_cache,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi tổng hợp giọng nói: {exc}") from exc
+
+    target_sr = req.sample_rate or int(svc.settings.get("output_sample_rate", 48000))
+    payload, media_type, out_sr = encode_audio(audio, svc.sample_rate, target_sr=target_sr, fmt=req.format)
+    ext = "ogg" if req.format in ("ogg", "opus") else req.format
+    return Response(
+        content=payload,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'inline; filename="vieneu_pro.{ext}"',
+            "X-Voice": meta["voice"].encode("ascii", "ignore").decode("ascii") or "preset",
+            "X-Sample-Rate": str(out_sr),
+            "X-Precision": meta["precision"],
+            "X-Cache": meta["cache"],
+            "X-Generation-Time-Ms": f"{meta['gen_sec'] * 1000:.1f}",
+            "X-Audio-Duration-Sec": f"{meta['dur_sec']:.2f}",
+            "X-RTF": f"{meta['rtf']:.3f}",
+        },
+    )
+
+
+@app.post("/v1/tts-stream")
+async def tts_stream_endpoint(
+    req: TTSRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    cancel_ev = threading.Event()
+
+    try:
+        gen, meta = svc.stream_pcm(
+            req.text,
+            voice=req.voice,
+            speed=req.speed,
+            pitch=req.pitch,
+            temperature=req.temperature,
+            use_ref_codes=req.use_ref_codes,
+            clean_markdown=req.clean_markdown,
+            math_mode=req.math_mode,
+            normalize=req.normalize,
+            use_cache=req.use_cache,
+            target_sr=req.sample_rate,
+            cancel_event=cancel_ev,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    async def async_wrapper():
+        try:
+            for chunk in gen:
+                if await request.is_disconnected():
+                    cancel_ev.set()
+                    break
+                yield chunk
+        finally:
+            cancel_ev.set()
+
+    return StreamingResponse(
+        async_wrapper(),
+        media_type="application/octet-stream",
+        headers={
+            "X-Sample-Rate": str(meta["sample_rate"]),
+            "X-Precision": meta["precision"],
+            "X-Cache": meta["cache"],
+            "X-Voice": meta["voice"].encode("ascii", "ignore").decode("ascii") or "preset",
+            "Cache-Control": "no-cache",
+        },
+    )
+
+
+@app.post("/v1/audio/speech")
+def openai_speech_endpoint(
+    req: OpenAISpeechRequest,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    fmt = req.response_format.lower().strip()
+    if fmt not in ("wav", "mp3", "ogg", "opus"):
+        fmt = "wav"
+    try:
+        audio, meta = svc.synthesize(req.input, voice=req.voice, speed=req.speed)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi tổng hợp giọng nói: {exc}") from exc
+
+    target_sr = int(svc.settings.get("output_sample_rate", 48000))
+    payload, media_type, out_sr = encode_audio(audio, svc.sample_rate, target_sr=target_sr, fmt=fmt)
+    ext = "ogg" if fmt in ("ogg", "opus") else fmt
+    return Response(
+        content=payload,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'inline; filename="speech.{ext}"',
+            "X-Voice": meta["voice"].encode("ascii", "ignore").decode("ascii") or "preset",
+            "X-Sample-Rate": str(out_sr),
+            "X-Precision": meta["precision"],
+            "X-Cache": meta["cache"],
+            "X-Generation-Time-Ms": f"{meta['gen_sec'] * 1000:.1f}",
+            "X-Audio-Duration-Sec": f"{meta['dur_sec']:.2f}",
+            "X-RTF": f"{meta['rtf']:.3f}",
+        },
+    )
+
+
+# ---------- Progress-tracked Jobs: SRT, Multi-Voice Dialogue, Long Text ----------
+def _run_job_thread(job: dict[str, Any], worker_fn, fmt: str, sample_rate: int) -> None:
+    svc = _require_service()
+
+    def on_progress(cur: int, tot: int, msg: str) -> None:
+        job["current"] = cur
+        job["total"] = max(tot, 1)
+        job["percent"] = int(round((cur / max(tot, 1)) * 100))
+        job["message"] = msg
+
+    try:
+        audio, meta = worker_fn(on_progress, job["cancel_event"])
+        payload, media_type, out_sr = encode_audio(audio, svc.sample_rate, target_sr=sample_rate, fmt=fmt)
+        job["audio_bytes"] = payload
+        job["media_type"] = media_type
+        job["meta"] = {**meta, "sample_rate": out_sr}
+        job["percent"] = 100
+        job["status"] = "done"
+        job["message"] = "Hoàn tất!"
+    except InterruptedError:
+        job["status"] = "cancelled"
+        job["message"] = "Đã hủy."
+    except Exception as exc:
+        job["status"] = "error"
+        job["error"] = str(exc)
+        job["message"] = f"Lỗi: {exc}"
+    finally:
+        job["elapsed_sec"] = round(time.perf_counter() - job["started_at"], 2)
+
+
+@app.post("/v1/jobs/srt")
+def start_srt_job(
+    req: SrtTextJobRequest,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    ext = "ogg" if req.format in ("ogg", "opus") else req.format
+    job = _create_job("srt", req.format, f"dubbing_srt.{ext}")
+
+    def work(cb, cancel_ev):
+        return svc.synthesize_srt(
+            req.srt_content,
+            voice=req.voice,
+            speed=req.speed,
+            temperature=req.temperature,
+            auto_fit=req.auto_fit,
+            max_fit_speed=req.max_fit_speed,
+            normalize=req.normalize,
+            clean_markdown=req.clean_markdown,
+            cancel_event=cancel_ev,
+            progress_cb=cb,
+        )
+
+    threading.Thread(target=_run_job_thread, args=(job, work, req.format, req.sample_rate), daemon=True).start()
+    return _job_public(job)
+
+
+@app.post("/v1/jobs/dialogue")
+def start_dialogue_job(
+    req: DialogueJobRequest,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    ext = "ogg" if req.format in ("ogg", "opus") else req.format
+    job = _create_job("dialogue", req.format, f"dialogue.{ext}")
+
+    def work(cb, cancel_ev):
+        return svc.synthesize_dialogue(
+            req.script,
+            default_voice=req.default_voice,
+            speed=req.speed,
+            temperature=req.temperature,
+            pause_ms=req.pause_ms,
+            normalize=req.normalize,
+            clean_markdown=req.clean_markdown,
+            cancel_event=cancel_ev,
+            progress_cb=cb,
+        )
+
+    threading.Thread(target=_run_job_thread, args=(job, work, req.format, req.sample_rate), daemon=True).start()
+    return _job_public(job)
+
+
+@app.post("/v1/jobs/long-text")
+def start_long_text_job(
+    req: LongTextJobRequest,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    ext = "ogg" if req.format in ("ogg", "opus") else req.format
+    job = _create_job("long_text", req.format, f"audiobook.{ext}")
+
+    def work(cb, cancel_ev):
+        return svc.synthesize_long_text(
+            req.text,
+            voice=req.voice,
+            speed=req.speed,
+            temperature=req.temperature,
+            pause_ms=req.pause_ms,
+            normalize=req.normalize,
+            clean_markdown=req.clean_markdown,
+            math_mode=req.math_mode,
+            cancel_event=cancel_ev,
+            progress_cb=cb,
+        )
+
+    threading.Thread(target=_run_job_thread, args=(job, work, req.format, req.sample_rate), daemon=True).start()
+    return _job_public(job)
+
+
+@app.get("/v1/jobs/{job_id}")
+def get_job_status(job_id: str):
+    with jobs_lock:
+        job = jobs.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tác vụ.")
+    return _job_public(job)
+
+
+@app.post("/v1/jobs/{job_id}/cancel")
+def cancel_job(job_id: str):
+    with jobs_lock:
+        job = jobs.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tác vụ.")
+    job["cancel_event"].set()
+    return {"status": "cancelling", "id": job_id}
+
+
+@app.get("/v1/jobs/{job_id}/download")
+def download_job_audio(job_id: str):
+    with jobs_lock:
+        job = jobs.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tác vụ.")
+    if job["status"] != "done" or not job["audio_bytes"]:
+        raise HTTPException(status_code=409, detail="Tác vụ chưa hoàn tất.")
+    return Response(
+        content=job["audio_bytes"],
+        media_type=job["media_type"],
+        headers={"Content-Disposition": f'inline; filename="{job["filename"]}"'},
+    )

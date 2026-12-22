@@ -1,0 +1,26 @@
+# Embedded Portable runtime & local model weights (auto-downloaded on first run)
+python/
+models/
+
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Runtime audio cache & personal cloned voices
+cache/*.pcm
+cache/*.tmp
+custom_voices/*.npz
+custom_voices/*.json
+
+# Generated outputs & archives
+outputs/
+*.zip
+*.wav
+*.mp3
+*.ogg
+.env
+.DS_Store
+Thumbs.db
