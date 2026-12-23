@@ -12,6 +12,7 @@ __pycache__/
 # Runtime audio cache & personal cloned voices
 cache/*.pcm
 cache/*.tmp
+cache/previews/
 custom_voices/*.npz
 custom_voices/*.json
 

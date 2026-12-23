@@ -241,6 +241,25 @@ def list_voices():
     }
 
 
+@app.get("/v1/voices/{voice_id:path}/preview")
+def preview_voice(voice_id: str, text: str | None = None):
+    svc = _require_service()
+    try:
+        mp3_bytes, from_cache = svc.get_voice_preview_mp3(voice_id, custom_text=text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Lỗi tạo mẫu nghe thử: {exc}") from exc
+    return Response(
+        content=mp3_bytes,
+        media_type="audio/mpeg",
+        headers={
+            "X-Cache": "HIT" if from_cache else "MISS",
+            "Cache-Control": "public, max-age=86400",
+        },
+    )
+
+
 @app.post("/v1/voices/custom")
 async def create_custom_voice(
     name: str = Form(...),

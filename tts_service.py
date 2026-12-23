@@ -24,8 +24,78 @@ BASE_DIR = Path(__file__).parent.resolve()
 SETTINGS_PATH = BASE_DIR / "settings.json"
 DICTIONARY_PATH = BASE_DIR / "dictionary.json"
 CACHE_DIR = BASE_DIR / "cache"
+PREVIEWS_DIR = CACHE_DIR / "previews"
 CUSTOM_VOICES_DIR = BASE_DIR / "custom_voices"
 VOICE_PACKS_DIR = BASE_DIR / "voice_packs"
+DEFAULT_PREVIEW_TEXT = "Xin chào! Đây là giọng mẫu tiếng Việt để bạn nghe thử độ phù hợp trước khi sử dụng."
+
+
+def _classify_voice_metadata(
+    vid: str,
+    display_name: str,
+    raw_gender: str = "",
+    raw_region: str = "",
+    raw_desc: str = "",
+    vtype: str = "preset",
+) -> dict[str, Any]:
+    blob = f"{vid} {display_name} {raw_desc}".lower()
+
+    g = str(raw_gender or "").strip().lower()
+    if g in ("male", "nam", "m"):
+        gender, gender_label = "male", "Nam"
+    elif g in ("female", "nữ", "nu", "f"):
+        gender, gender_label = "female", "Nữ"
+    elif " nữ" in blob or "nữ ·" in blob or "- nữ" in blob:
+        gender, gender_label = "female", "Nữ"
+    elif " nam" in blob or "nam ·" in blob:
+        gender, gender_label = "male", "Nam"
+    else:
+        gender, gender_label = "other", "Tùy chỉnh"
+
+    r = str(raw_region or "").strip()
+    if r in ("Bắc", "Trung", "Nam"):
+        region = r
+    elif "· bắc" in blob or "hn -" in blob or "miền bắc" in blob or "hà nội" in blob:
+        region = "Bắc"
+    elif "· trung" in blob or "miền trung" in blob or "huế" in blob:
+        region = "Trung"
+    elif "· nam" in blob or "miền nam" in blob or "sài gòn" in blob:
+        region = "Nam"
+    else:
+        region = "Phổ thông"
+
+    traits: list[str] = []
+    if vtype == "custom":
+        traits.append("Clone / Trộn")
+    if "__excited" in vid.lower() or "hào hứng" in blob or "tiktok" in blob or "theanh28" in blob or "review" in blob or "kiến thức" in blob:
+        traits.append("Hào hứng")
+    if "__calm" in vid.lower() or "điềm tĩnh" in blob:
+        traits.append("Điềm tĩnh")
+    if "tin tức" in blob or "thời sự" in blob or " mc" in blob:
+        traits.append("Tin tức")
+    if "kể chuyện" in blob or "đọc truyện" in blob or "ngọc ngạn" in blob or "thiện tâm" in blob:
+        traits.append("Kể chuyện")
+    if "cảm xúc" in blob:
+        traits.append("Cảm xúc")
+    if any(k in blob for k in ("doraemon", "tào tháo", "cuppy", "trợ lý", "adam bựa", "mark rober", "tấu hề")):
+        traits.append("Nhân vật")
+    if not traits or (traits == ["Clone / Trộn"]):
+        if vtype != "custom":
+            traits.append("Tự nhiên")
+
+    # Strip technical LoRA suffix from descriptions
+    clean_desc = re.sub(r"\s*[—-]\s*Saydi Clone LoRA.*$", "", str(raw_desc or ""), flags=re.IGNORECASE).strip()
+    if clean_desc.lower() == display_name.lower():
+        clean_desc = ""
+
+    return {
+        "gender": gender,
+        "gender_label": gender_label,
+        "region": region,
+        "traits": traits,
+        "style": traits[0] if traits else "Tự nhiên",
+        "description": clean_desc or f"{gender_label} · {region} · {', '.join(traits)}",
+    }
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "host": "0.0.0.0",
@@ -220,6 +290,7 @@ class VieNeuProService:
         self.settings = load_settings()
         self.dictionary = load_dictionary()
         self.cache = DiskAudioCache(CACHE_DIR, max_mb=int(self.settings.get("cache_max_mb", 200)))
+        PREVIEWS_DIR.mkdir(parents=True, exist_ok=True)
         CUSTOM_VOICES_DIR.mkdir(parents=True, exist_ok=True)
         VOICE_PACKS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -275,12 +346,30 @@ class VieNeuProService:
                 os.environ["HF_HUB_OFFLINE"] = prev_offline
 
         raw_voices = eng.list_preset_voices() if hasattr(eng, "list_preset_voices") else []
-        parsed: list[dict[str, str]] = []
+        raw_preset_map = getattr(eng, "_preset_voices", {}) or {}
+        parsed: list[dict[str, Any]] = []
         for item in raw_voices:
             if isinstance(item, (tuple, list)) and len(item) >= 2:
-                parsed.append({"label": str(item[0]), "id": str(item[1]), "type": "preset"})
+                lbl, vid = str(item[0]), str(item[1])
             else:
-                parsed.append({"label": str(item), "id": str(item), "type": "preset"})
+                lbl, vid = str(item), str(item)
+            raw_entry = raw_preset_map.get(vid, {}) if isinstance(raw_preset_map, dict) else {}
+            meta = _classify_voice_metadata(
+                vid,
+                vid,
+                raw_gender=raw_entry.get("gender", ""),
+                raw_region=raw_entry.get("region", ""),
+                raw_desc=raw_entry.get("description", lbl),
+                vtype="preset",
+            )
+            parsed.append({
+                "id": vid,
+                "name": vid,
+                "label": f"{vid} — {meta['gender_label']} · {meta['region']} · {meta['style']}",
+                "type": "preset",
+                "featured": raw_entry.get("featured") is not None,
+                **meta,
+            })
 
         self.engine = eng
         self.precision = prec
@@ -335,15 +424,22 @@ class VieNeuProService:
                     vid = str(raw_name).strip()
                     display = vid.replace("__excited", " (Hào hứng)").replace("__calm", " (Điềm tĩnh)")
                     desc = str(entry.get("description") or "").strip()
-                    label = f"{display} — {desc}" if (desc and desc.lower() not in display.lower()) else display
+                    meta = _classify_voice_metadata(
+                        vid,
+                        display,
+                        raw_gender=str(entry.get("gender") or ""),
+                        raw_region=str(entry.get("region") or ""),
+                        raw_desc=desc,
+                        vtype="pack",
+                    )
                     self.pack_voices[vid] = {
                         "id": vid,
                         "name": display,
-                        "label": label,
-                        "description": desc,
+                        "label": f"{display} — {meta['gender_label']} · {meta['region']} · {meta['style']}",
                         "pack": pack_path.stem,
                         "speaker_emb": np.asarray(emb, dtype=np.float32),
                         "codes": codes_arr,
+                        **meta,
                     }
             except Exception:
                 continue
@@ -363,28 +459,78 @@ class VieNeuProService:
                 kind = meta.get("kind", "clone")
                 prefix = "[Trộn]" if kind == "blend" else "[Clone]"
                 desc = meta.get("description", "Giọng clone tùy chỉnh")
-                lbl = f"{prefix} {meta.get('name', vid)}" + (f" ({desc})" if kind == "blend" and desc else "")
+                cname = meta.get("name", vid)
+                lbl = f"{prefix} {cname}" + (f" ({desc})" if kind == "blend" and desc else "")
+                cmeta = _classify_voice_metadata(vid, cname, raw_desc=desc, vtype="custom")
                 self.custom_voices[vid] = {
                     "id": vid,
-                    "name": meta.get("name", vid),
+                    "name": cname,
                     "label": lbl,
-                    "description": desc,
                     "speaker_emb": emb,
                     "codes": codes,
+                    **cmeta,
                 }
             except Exception:
                 continue
 
-    def list_all_voices(self) -> list[dict[str, str]]:
+    def list_all_voices(self) -> list[dict[str, Any]]:
         custom_list = [
-            {"id": v["id"], "label": v["label"], "type": "custom", "name": v["name"]}
+            {
+                "id": v["id"],
+                "name": v["name"],
+                "label": v["label"],
+                "type": "custom",
+                "gender": v.get("gender", "other"),
+                "gender_label": v.get("gender_label", "Tùy chỉnh"),
+                "region": v.get("region", "Phổ thông"),
+                "style": v.get("style", "Clone / Trộn"),
+                "traits": v.get("traits", ["Clone / Trộn"]),
+                "description": v.get("description", ""),
+            }
             for v in self.custom_voices.values()
         ]
         pack_list = [
-            {"id": v["id"], "label": v["label"], "type": "pack", "name": v["name"]}
+            {
+                "id": v["id"],
+                "name": v["name"],
+                "label": v["label"],
+                "type": "pack",
+                "gender": v.get("gender", "other"),
+                "gender_label": v.get("gender_label", "Tùy chỉnh"),
+                "region": v.get("region", "Phổ thông"),
+                "style": v.get("style", "Tự nhiên"),
+                "traits": v.get("traits", ["Tự nhiên"]),
+                "description": v.get("description", ""),
+            }
             for v in self.pack_voices.values()
         ]
         return custom_list + self.preset_voices + pack_list
+
+    def get_voice_preview_mp3(self, voice_id: str, custom_text: str | None = None) -> tuple[bytes, bool]:
+        """Generate or return cached 24 kHz MP3 preview sample for quick voice auditioning."""
+        resolved = self._resolve_voice_id(voice_id)
+        text = (custom_text or "").strip() or DEFAULT_PREVIEW_TEXT
+        key = hashlib.sha256(f"prev|{self.precision}|{resolved}|{text}".encode("utf-8")).hexdigest()[:24]
+        prev_path = PREVIEWS_DIR / f"{key}.mp3"
+        if prev_path.exists():
+            return prev_path.read_bytes(), True
+
+        audio, _ = self.synthesize(
+            text,
+            voice=resolved,
+            temperature=0.65,
+            speed=1.0,
+            pitch=0.0,
+            clean_markdown=True,
+            normalize=True,
+            use_cache=False,
+        )
+        mp3_bytes, _mt, _sr = encode_audio(audio, self.sample_rate, target_sr=24000, fmt="mp3")
+        try:
+            prev_path.write_bytes(mp3_bytes)
+        except OSError:
+            pass
+        return mp3_bytes, False
 
     def _resolve_voice_id(self, voice: str | None) -> str:
         if not voice:
