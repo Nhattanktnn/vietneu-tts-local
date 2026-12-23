@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
 
 COPY audio_utils.py dictionary.json launcher.py server.py settings.json srt_utils.py text_cleaner.py tts_service.py ./
 COPY static ./static
+COPY voice_packs ./voice_packs
 
 ENV HF_HUB_CACHE=/app/models/hf_cache
 ENV HF_HUB_DISABLE_SYMLINKS_WARNING=1

@@ -14,6 +14,7 @@ import numpy as np
 import soundfile as sf
 import soxr
 from vieneu import Vieneu
+from vieneu_utils.core_utils import strip_encoder_pad_frame
 
 from audio_utils import apply_edge_fade, apply_speed, apply_speed_and_pitch, normalize_loudness
 from srt_utils import parse_dialogue, parse_srt, split_long_text_segments
@@ -24,6 +25,7 @@ SETTINGS_PATH = BASE_DIR / "settings.json"
 DICTIONARY_PATH = BASE_DIR / "dictionary.json"
 CACHE_DIR = BASE_DIR / "cache"
 CUSTOM_VOICES_DIR = BASE_DIR / "custom_voices"
+VOICE_PACKS_DIR = BASE_DIR / "voice_packs"
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "host": "0.0.0.0",
@@ -219,6 +221,7 @@ class VieNeuProService:
         self.dictionary = load_dictionary()
         self.cache = DiskAudioCache(CACHE_DIR, max_mb=int(self.settings.get("cache_max_mb", 200)))
         CUSTOM_VOICES_DIR.mkdir(parents=True, exist_ok=True)
+        VOICE_PACKS_DIR.mkdir(parents=True, exist_ok=True)
 
         self._lock = threading.Lock()
         self.engine: Any = None
@@ -229,9 +232,11 @@ class VieNeuProService:
         self.preset_voices: list[dict[str, str]] = []
         self.preset_id_set: set[str] = set()
         self.preset_obj_cache: dict[str, Any] = {}
+        self.pack_voices: dict[str, dict[str, Any]] = {}
         self.custom_voices: dict[str, dict[str, Any]] = {}
         self.default_voice: str = str(self.settings.get("default_voice", "Mai Anh"))
 
+        self._load_voice_packs_from_disk()
         self._load_custom_voices_from_disk()
         self._init_engine(self.precision)
         if self.settings.get("warmup_on_start", True):
@@ -304,6 +309,45 @@ class VieNeuProService:
         except Exception:
             pass
 
+    def _load_voice_packs_from_disk(self) -> None:
+        """Auto-load external voices_v3_turbo.json voice packs dropped in voice_packs/."""
+        self.pack_voices = {}
+        if not VOICE_PACKS_DIR.exists():
+            return
+        for pack_path in sorted(VOICE_PACKS_DIR.glob("*.json")):
+            try:
+                data = json.loads(pack_path.read_text(encoding="utf-8"))
+                presets = data.get("presets", data) if isinstance(data, dict) else {}
+                if not isinstance(presets, dict):
+                    continue
+                for raw_name, entry in presets.items():
+                    if not isinstance(entry, dict):
+                        continue
+                    emb = entry.get("speaker_emb")
+                    if not emb or len(emb) != 192:
+                        continue
+                    codes_raw = entry.get("codes")
+                    codes_arr = (
+                        strip_encoder_pad_frame(np.asarray(codes_raw, dtype=np.int64))
+                        if codes_raw is not None and len(codes_raw) > 0
+                        else None
+                    )
+                    vid = str(raw_name).strip()
+                    display = vid.replace("__excited", " (Hào hứng)").replace("__calm", " (Điềm tĩnh)")
+                    desc = str(entry.get("description") or "").strip()
+                    label = f"{display} — {desc}" if (desc and desc.lower() not in display.lower()) else display
+                    self.pack_voices[vid] = {
+                        "id": vid,
+                        "name": display,
+                        "label": label,
+                        "description": desc,
+                        "pack": pack_path.stem,
+                        "speaker_emb": np.asarray(emb, dtype=np.float32),
+                        "codes": codes_arr,
+                    }
+            except Exception:
+                continue
+
     def _load_custom_voices_from_disk(self) -> None:
         self.custom_voices = {}
         for meta_path in sorted(CUSTOM_VOICES_DIR.glob("*.json")):
@@ -336,15 +380,18 @@ class VieNeuProService:
             {"id": v["id"], "label": v["label"], "type": "custom", "name": v["name"]}
             for v in self.custom_voices.values()
         ]
-        return custom_list + self.preset_voices
+        pack_list = [
+            {"id": v["id"], "label": v["label"], "type": "pack", "name": v["name"]}
+            for v in self.pack_voices.values()
+        ]
+        return custom_list + self.preset_voices + pack_list
 
     def _resolve_voice_id(self, voice: str | None) -> str:
         if not voice:
             return self.default_voice
         v = voice.strip()
-        if v in self.custom_voices or v in self.preset_id_set:
+        if v in self.custom_voices or v in self.preset_id_set or v in self.pack_voices:
             return v
-        # Case-insensitive match by id or custom voice name
         vl = v.lower()
         for cid, cv in self.custom_voices.items():
             if cid.lower() == vl or cv["name"].lower() == vl:
@@ -352,6 +399,9 @@ class VieNeuProService:
         for pid in self.preset_id_set:
             if pid.lower() == vl:
                 return pid
+        for pk_id, pv in self.pack_voices.items():
+            if pk_id.lower() == vl or pv["name"].lower() == vl:
+                return pk_id
         return self.default_voice
 
     def _resolve_voice_obj(self, voice_id: str) -> Any:
@@ -360,6 +410,13 @@ class VieNeuProService:
             return {
                 "speaker_emb": cv["speaker_emb"],
                 "codes": cv["codes"],
+                "style": "tu_nhien",
+            }
+        if voice_id in self.pack_voices:
+            pv = self.pack_voices[voice_id]
+            return {
+                "speaker_emb": pv["speaker_emb"],
+                "codes": pv["codes"],
                 "style": "tu_nhien",
             }
         if voice_id not in self.preset_obj_cache:

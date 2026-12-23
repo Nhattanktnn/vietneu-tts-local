@@ -611,7 +611,10 @@
 
         <div class="grid-3">
           <div>
-            <label class="field-label" for="voiceSelect">Giọng đọc (Clone / Trộn + 25 giọng sẵn)</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+              <label class="field-label" for="voiceSelect" style="margin:0">Giọng đọc (<span id="voiceCountLabel">129</span> giọng)</label>
+              <input id="voiceSearch" type="text" placeholder="Tìm nhanh giọng..." style="width:140px;padding:3px 8px;font-size:0.78rem" />
+            </div>
             <select id="voiceSelect"></select>
           </div>
           <div>
@@ -1206,33 +1209,69 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     });
 
     // ---------- Refresh Health, Voices, Dictionary ----------
-    function populateVoiceDropdown(sel, voices, defaultVoice, keepValue) {
+    let allVoicesCache = [];
+    let defaultVoiceCache = "Mai Anh";
+
+    function populateVoiceDropdown(sel, voices, defaultVoice, keepValue, filterText = "") {
       const prev = keepValue ? sel.value : null;
+      const q = filterText.trim().toLowerCase();
+      const filtered = q
+        ? voices.filter(v => (v.label || "").toLowerCase().includes(q) || (v.id || "").toLowerCase().includes(q))
+        : voices;
+
       sel.innerHTML = "";
-      for (const v of voices) {
+      const groups = [
+        { key: "custom", title: "Giọng Clone & Trộn của bạn" },
+        { key: "preset", title: "Giọng gốc VieNeu (25 giọng)" },
+        { key: "pack", title: "Gói giọng cộng đồng" }
+      ];
+      for (const g of groups) {
+        const items = filtered.filter(v => (v.type || "preset") === g.key);
+        if (items.length === 0) continue;
+        const og = document.createElement("optgroup");
+        og.label = `${g.title} (${items.length})`;
+        for (const v of items) {
+          const opt = document.createElement("option");
+          opt.value = v.id;
+          opt.textContent = v.label;
+          if ((prev && v.id === prev) || (!prev && v.id === defaultVoice)) opt.selected = true;
+          og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+      if (sel.options.length === 0) {
         const opt = document.createElement("option");
-        opt.value = v.id;
-        opt.textContent = v.label;
-        if ((prev && v.id === prev) || (!prev && v.id === defaultVoice)) opt.selected = true;
+        opt.value = defaultVoice;
+        opt.textContent = "Không tìm thấy giọng phù hợp";
         sel.appendChild(opt);
       }
     }
+
+    document.getElementById("voiceSearch").addEventListener("input", (e) => {
+      populateVoiceDropdown(voiceSelect, allVoicesCache, defaultVoiceCache, true, e.target.value);
+    });
 
     async function refreshHealthAndVoices(keepSelected = true) {
       const [vRes, hRes] = await Promise.all([fetch("/v1/voices"), fetch("/health")]);
       const vData = await vRes.json();
       const h = await hRes.json();
 
-      populateVoiceDropdown(voiceSelect, vData.voices, vData.default_voice, keepSelected);
-      populateVoiceDropdown(srtVoice, vData.voices, vData.default_voice, keepSelected);
-      populateVoiceDropdown(dlgDefaultVoice, vData.voices, vData.default_voice, keepSelected);
-      populateVoiceDropdown(dlgInsertVoice, vData.voices, vData.default_voice, keepSelected);
-      populateVoiceDropdown(blendVoiceA, vData.voices, vData.default_voice, keepSelected);
-      const secondVoice = (vData.voices.find(v => v.id !== vData.default_voice) || {}).id || vData.default_voice;
-      populateVoiceDropdown(blendVoiceB, vData.voices, secondVoice, keepSelected);
+      allVoicesCache = vData.voices || [];
+      defaultVoiceCache = vData.default_voice || "Mai Anh";
+      const searchQ = document.getElementById("voiceSearch").value || "";
 
+      populateVoiceDropdown(voiceSelect, allVoicesCache, defaultVoiceCache, keepSelected, searchQ);
+      populateVoiceDropdown(srtVoice, allVoicesCache, defaultVoiceCache, keepSelected);
+      populateVoiceDropdown(dlgDefaultVoice, allVoicesCache, defaultVoiceCache, keepSelected);
+      populateVoiceDropdown(dlgInsertVoice, allVoicesCache, defaultVoiceCache, keepSelected);
+      populateVoiceDropdown(blendVoiceA, allVoicesCache, defaultVoiceCache, keepSelected);
+      const secondVoice = (allVoicesCache.find(v => v.id !== defaultVoiceCache) || {}).id || defaultVoiceCache;
+      populateVoiceDropdown(blendVoiceB, allVoicesCache, secondVoice, keepSelected);
+
+      const totalVoices = h.total_voices || allVoicesCache.length;
+      document.getElementById("voiceCountLabel").textContent = totalVoices;
       precisionSelect.value = h.precision || "int8";
-      engineBadge.textContent = `${(h.precision || "int8").toUpperCase()} · ${h.threads} luồng · ${h.preset_voices + h.custom_voices} giọng`;
+      engineBadge.textContent = `${(h.precision || "int8").toUpperCase()} · ${h.threads} luồng · ${totalVoices} giọng`;
       cacheStats.textContent = `Disk Cache: ${h.cache.entries} câu (${h.cache.size_mb} / ${h.cache.max_mb} MB)`;
 
       const customs = vData.voices.filter(v => v.type === "custom");
