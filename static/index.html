@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VieNeu-TTS Pro — Studio Giọng Nói Tiếng Việt</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -675,47 +676,43 @@
     }
     .modal-head h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
     .modal-filters {
-      padding: 14px 20px;
+      padding: 12px 18px;
       border-bottom: 1px solid var(--border);
       background: var(--surface-subtle);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
-    .filter-top {
+    .filter-bar-one-row {
       display: grid;
-      grid-template-columns: 1fr 1.3fr;
-      gap: 10px;
-    }
-    @media (max-width: 680px) { .filter-top { grid-template-columns: 1fr; } }
-    .filter-group {
-      display: flex;
+      grid-template-columns: 1.5fr 1fr 1fr 1.15fr 1.1fr auto;
+      gap: 8px;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
     }
-    .filter-label {
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      min-width: 66px;
+    .filter-bar-one-row input,
+    .filter-bar-one-row select {
+      padding: 7px 10px;
+      font-size: 0.83rem;
+      height: 36px;
     }
-    .chip {
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--text-secondary);
-      font-size: 0.78rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    @media (max-width: 780px) {
+      .filter-bar-one-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .filter-bar-one-row input {
+        grid-column: 1 / -1;
+      }
     }
-    .chip:hover { background: var(--surface-subtle); color: var(--text); }
-    .chip.active {
-      background: var(--btn-primary-bg);
-      color: var(--btn-primary-text);
-      border-color: var(--btn-primary-bg);
+    .sample-row {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .sample-row.open { display: flex; }
+    .sample-row input {
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      height: 32px;
     }
     .voice-table-head {
       display: grid;
@@ -1225,50 +1222,49 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
           <h3>Thư viện giọng đọc tiếng Việt</h3>
           <div class="hint" id="modalCountText">Đang tải danh sách giọng...</div>
         </div>
-        <button class="btn btn-ghost btn-sm" id="closeVoiceModal">Đóng</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-ghost btn-sm" id="toggleSampleBtn">Sửa câu mẫu</button>
+          <button class="btn btn-ghost btn-sm" id="closeVoiceModal">Đóng</button>
+        </div>
       </div>
 
       <div class="modal-filters">
-        <div class="filter-top">
-          <input id="vpSearch" type="text" placeholder="Tìm tên giọng (Mai Anh, Thời sự, Miền Nam, Doraemon...)" />
-          <input id="vpSampleText" type="text" value="Xin chào! Đây là giọng mẫu tiếng Việt để bạn nghe thử độ phù hợp trước khi sử dụng." placeholder="Câu đọc mẫu khi nhấn nút ▶ nghe thử..." title="Câu đọc mẫu khi nhấn nút ▶" />
+        <div class="filter-bar-one-row">
+          <input id="vpSearch" type="text" placeholder="Tìm tên giọng..." />
+          <select id="vpGender" title="Lọc theo giới tính">
+            <option value="all">Giới tính: Tất cả</option>
+            <option value="female">Giới tính: Nữ</option>
+            <option value="male">Giới tính: Nam</option>
+          </select>
+          <select id="vpRegion" title="Lọc theo vùng miền">
+            <option value="all">Vùng miền: Tất cả</option>
+            <option value="Bắc">Miền Bắc</option>
+            <option value="Trung">Miền Trung</option>
+            <option value="Nam">Miền Nam</option>
+            <option value="Phổ thông">Phổ thông</option>
+          </select>
+          <select id="vpTrait" title="Lọc theo đặc tính giọng">
+            <option value="all">Đặc tính: Tất cả</option>
+            <option value="Tự nhiên">Tự nhiên</option>
+            <option value="Tin tức">Tin tức</option>
+            <option value="Kể chuyện">Kể chuyện</option>
+            <option value="Hào hứng">Hào hứng</option>
+            <option value="Điềm tĩnh">Điềm tĩnh</option>
+            <option value="Cảm xúc">Cảm xúc</option>
+            <option value="Nhân vật">Nhân vật</option>
+            <option value="Clone / Trộn">Clone / Trộn</option>
+          </select>
+          <select id="vpSource" title="Lọc theo nguồn giọng">
+            <option value="all">Nguồn: Tất cả</option>
+            <option value="preset">Gốc VieNeu (25)</option>
+            <option value="pack">Cộng đồng (104)</option>
+            <option value="custom">Của bạn</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" id="vpResetBtn" title="Xóa bộ lọc">Đặt lại</button>
         </div>
-
-        <div class="filter-group" id="fgGender">
-          <span class="filter-label">Giới tính</span>
-          <button class="chip active" data-val="all">Tất cả</button>
-          <button class="chip" data-val="female">Nữ</button>
-          <button class="chip" data-val="male">Nam</button>
-        </div>
-
-        <div class="filter-group" id="fgRegion">
-          <span class="filter-label">Vùng miền</span>
-          <button class="chip active" data-val="all">Tất cả</button>
-          <button class="chip" data-val="Bắc">Bắc</button>
-          <button class="chip" data-val="Trung">Trung</button>
-          <button class="chip" data-val="Nam">Nam</button>
-          <button class="chip" data-val="Phổ thông">Phổ thông</button>
-        </div>
-
-        <div class="filter-group" id="fgTrait">
-          <span class="filter-label">Đặc tính</span>
-          <button class="chip active" data-val="all">Tất cả</button>
-          <button class="chip" data-val="Tự nhiên">Tự nhiên</button>
-          <button class="chip" data-val="Tin tức">Tin tức</button>
-          <button class="chip" data-val="Kể chuyện">Kể chuyện</button>
-          <button class="chip" data-val="Hào hứng">Hào hứng</button>
-          <button class="chip" data-val="Điềm tĩnh">Điềm tĩnh</button>
-          <button class="chip" data-val="Cảm xúc">Cảm xúc</button>
-          <button class="chip" data-val="Nhân vật">Nhân vật</button>
-          <button class="chip" data-val="Clone / Trộn">Clone / Trộn</button>
-        </div>
-
-        <div class="filter-group" id="fgSource">
-          <span class="filter-label">Nguồn</span>
-          <button class="chip active" data-val="all">Tất cả</button>
-          <button class="chip" data-val="preset">Gốc VieNeu (25)</button>
-          <button class="chip" data-val="pack">Cộng đồng (104)</button>
-          <button class="chip" data-val="custom">Của bạn</button>
+        <div class="sample-row" id="vpSampleRow">
+          <span class="hint" style="white-space:nowrap">Câu mẫu:</span>
+          <input id="vpSampleText" type="text" value="Xin chào! Đây là giọng mẫu tiếng Việt để bạn nghe thử độ phù hợp trước khi sử dụng." placeholder="Câu đọc mẫu khi nhấn nút ▶..." />
         </div>
       </div>
 
@@ -1504,15 +1500,30 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     let voicePickerTarget = voiceSelect;
     let vpFilters = { search: "", gender: "all", region: "all", trait: "all", source: "all" };
 
-    // Shared Preview Audio Player (triangle ▶ button)
-    const previewAudio = new Audio();
+    // Shared Streaming Preview Player (triangle ▶ button — ~0.4s TTFA, instant on Cache HIT)
+    let previewCtx = null;
+    let previewSources = [];
+    let previewAbort = null;
     let activePreviewBtn = null;
     let activePreviewVoiceId = null;
+    let previewEndTimer = null;
     const PLAY_SVG = `<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
     const STOP_SVG = `<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>`;
     const WAIT_SVG = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="24 16"></circle></svg>`;
 
-    function resetPreviewBtn() {
+    function stopVoicePreview() {
+      if (previewAbort) {
+        try { previewAbort.abort(); } catch {}
+        previewAbort = null;
+      }
+      if (previewEndTimer) {
+        clearTimeout(previewEndTimer);
+        previewEndTimer = null;
+      }
+      for (const s of previewSources) {
+        try { s.stop(); } catch {}
+      }
+      previewSources = [];
       if (activePreviewBtn) {
         activePreviewBtn.classList.remove("playing", "loading");
         activePreviewBtn.innerHTML = PLAY_SVG;
@@ -1521,43 +1532,125 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       activePreviewVoiceId = null;
     }
 
-    previewAudio.addEventListener("ended", resetPreviewBtn);
-    previewAudio.addEventListener("error", resetPreviewBtn);
-
     async function toggleVoicePreview(voiceId, btnEl) {
       if (!voiceId) return;
-      if (activePreviewVoiceId === voiceId && !previewAudio.paused) {
-        previewAudio.pause();
-        previewAudio.currentTime = 0;
-        resetPreviewBtn();
+      if (activePreviewVoiceId === voiceId) {
+        stopVoicePreview();
         return;
       }
-      previewAudio.pause();
-      resetPreviewBtn();
+      stopVoicePreview();
 
       activePreviewBtn = btnEl;
       activePreviewVoiceId = voiceId;
       btnEl.classList.add("loading");
       btnEl.innerHTML = WAIT_SVG;
 
+      const ctrl = new AbortController();
+      previewAbort = ctrl;
+
       try {
+        if (!previewCtx) previewCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (previewCtx.state === "suspended") await previewCtx.resume();
+
         const sampleText = (document.getElementById("vpSampleText")?.value || "").trim();
         const qs = sampleText ? `?text=${encodeURIComponent(sampleText)}` : "";
-        const url = `/v1/voices/${encodeURIComponent(voiceId)}/preview${qs}`;
-        const res = await fetch(url);
+        const url = `/v1/voices/${encodeURIComponent(voiceId)}/preview-stream${qs}`;
+        const res = await fetch(url, { signal: ctrl.signal });
         if (!res.ok) throw new Error("Không tạo được mẫu nghe thử");
-        const blob = await res.blob();
-        if (activePreviewBtn !== btnEl) return;
-        const objUrl = URL.createObjectURL(blob);
-        previewAudio.src = objUrl;
-        btnEl.classList.remove("loading");
-        btnEl.classList.add("playing");
-        btnEl.innerHTML = STOP_SVG;
-        await previewAudio.play();
+
+        const sampleRate = Number(res.headers.get("X-Sample-Rate") || "24000");
+        const cacheHit = res.headers.get("X-Cache") || "MISS";
+        const reader = res.body.getReader();
+
+        const preBufferSamples = cacheHit === "HIT" ? 0 : Math.floor(sampleRate * 0.18);
+        let preQueue = [];
+        let preSamples = 0;
+        let started = false;
+        let nextTime = 0;
+        let carry = null;
+
+        function playChunk(int16Arr) {
+          if (!int16Arr || int16Arr.length === 0 || activePreviewBtn !== btnEl) return;
+          const f32 = new Float32Array(int16Arr.length);
+          for (let i = 0; i < int16Arr.length; i++) f32[i] = int16Arr[i] / 32768.0;
+
+          const now = previewCtx.currentTime;
+          if (!started || nextTime < now + 0.01) {
+            const fn = Math.min(Math.floor(sampleRate * 0.004), f32.length);
+            for (let i = 0; i < fn; i++) f32[i] *= (i / fn);
+            nextTime = now + 0.03;
+            started = true;
+            btnEl.classList.remove("loading");
+            btnEl.classList.add("playing");
+            btnEl.innerHTML = STOP_SVG;
+          }
+
+          const audioBuf = previewCtx.createBuffer(1, f32.length, sampleRate);
+          audioBuf.copyToChannel(f32, 0);
+          const src = previewCtx.createBufferSource();
+          src.buffer = audioBuf;
+          src.connect(previewCtx.destination);
+          previewSources.push(src);
+          src.start(nextTime);
+          nextTime += audioBuf.duration;
+        }
+
+        function flushPre() {
+          if (preQueue.length === 0) return;
+          const merged = new Int16Array(preSamples);
+          let off = 0;
+          for (const q of preQueue) { merged.set(q, off); off += q.length; }
+          preQueue = [];
+          preSamples = 0;
+          playChunk(merged);
+        }
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (!value || value.length === 0) continue;
+
+          let bytes = value;
+          if (carry !== null) {
+            const merged = new Uint8Array(1 + value.length);
+            merged[0] = carry;
+            merged.set(value, 1);
+            bytes = merged;
+            carry = null;
+          }
+          if (bytes.length % 2 === 1) {
+            carry = bytes[bytes.length - 1];
+            bytes = bytes.subarray(0, bytes.length - 1);
+          }
+          if (bytes.length === 0) continue;
+
+          const aligned = bytes.byteOffset % 2 === 0
+            ? new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2)
+            : new Int16Array(bytes.slice().buffer);
+
+          const copy = new Int16Array(aligned);
+          if (!started && preBufferSamples > 0) {
+            preQueue.push(copy);
+            preSamples += copy.length;
+            if (preSamples >= preBufferSamples) flushPre();
+          } else {
+            playChunk(copy);
+          }
+        }
+        if (!started && preQueue.length > 0) flushPre();
+
+        if (activePreviewBtn === btnEl) {
+          const remainMs = Math.max(50, (nextTime - previewCtx.currentTime) * 1000 + 80);
+          previewEndTimer = setTimeout(() => {
+            if (activePreviewBtn === btnEl) stopVoicePreview();
+          }, remainMs);
+        }
       } catch (err) {
-        resetPreviewBtn();
-        statusText.textContent = "Lỗi nghe thử: " + err.message;
-        statusText.className = "status err";
+        if (err.name !== "AbortError") {
+          stopVoicePreview();
+          statusText.textContent = "Lỗi nghe thử: " + err.message;
+          statusText.className = "status err";
+        }
       }
     }
 
@@ -1610,8 +1703,13 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       document.getElementById("vpSearch").focus();
     }
     function closeVoiceModal() {
+      stopVoicePreview();
       voiceModal.classList.remove("open");
     }
+
+    document.getElementById("toggleSampleBtn").addEventListener("click", () => {
+      document.getElementById("vpSampleRow").classList.toggle("open");
+    });
 
     document.getElementById("openVoicePickerBtn").addEventListener("click", () => openVoiceModal(voiceSelect));
     document.getElementById("studioVoiceTrigger").addEventListener("click", () => openVoiceModal(voiceSelect));
@@ -1631,23 +1729,24 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       toggleVoicePreview(dlgInsertVoice.value, e.currentTarget);
     });
 
-    function wireFilterGroup(elId, key) {
-      const el = document.getElementById(elId);
-      el.querySelectorAll(".chip").forEach(ch => {
-        ch.addEventListener("click", () => {
-          el.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-          ch.classList.add("active");
-          vpFilters[key] = ch.dataset.val;
-          renderVoicePickerList();
-        });
-      });
-    }
-    wireFilterGroup("fgGender", "gender");
-    wireFilterGroup("fgRegion", "region");
-    wireFilterGroup("fgTrait", "trait");
-    wireFilterGroup("fgSource", "source");
-    document.getElementById("vpSearch").addEventListener("input", (e) => {
-      vpFilters.search = e.target.value.trim().toLowerCase();
+    const vpGender = document.getElementById("vpGender");
+    const vpRegion = document.getElementById("vpRegion");
+    const vpTrait = document.getElementById("vpTrait");
+    const vpSource = document.getElementById("vpSource");
+    const vpSearch = document.getElementById("vpSearch");
+
+    vpGender.addEventListener("change", () => { vpFilters.gender = vpGender.value; renderVoicePickerList(); });
+    vpRegion.addEventListener("change", () => { vpFilters.region = vpRegion.value; renderVoicePickerList(); });
+    vpTrait.addEventListener("change", () => { vpFilters.trait = vpTrait.value; renderVoicePickerList(); });
+    vpSource.addEventListener("change", () => { vpFilters.source = vpSource.value; renderVoicePickerList(); });
+    vpSearch.addEventListener("input", () => { vpFilters.search = vpSearch.value.trim().toLowerCase(); renderVoicePickerList(); });
+    document.getElementById("vpResetBtn").addEventListener("click", () => {
+      vpSearch.value = "";
+      vpGender.value = "all";
+      vpRegion.value = "all";
+      vpTrait.value = "all";
+      vpSource.value = "all";
+      vpFilters = { search: "", gender: "all", region: "all", trait: "all", source: "all" };
       renderVoicePickerList();
     });
 
@@ -1682,9 +1781,9 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         row.className = "voice-row" + (isSel ? " selected" : "");
 
         const playBtn = document.createElement("button");
-        playBtn.className = "play-tri" + (activePreviewVoiceId === v.id && !previewAudio.paused ? " playing" : "");
+        playBtn.className = "play-tri" + (activePreviewVoiceId === v.id ? " playing" : "");
         playBtn.title = `Nghe thử ${v.name || v.id}`;
-        playBtn.innerHTML = (activePreviewVoiceId === v.id && !previewAudio.paused) ? STOP_SVG : PLAY_SVG;
+        playBtn.innerHTML = (activePreviewVoiceId === v.id) ? STOP_SVG : PLAY_SVG;
         playBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           toggleVoicePreview(v.id, playBtn);

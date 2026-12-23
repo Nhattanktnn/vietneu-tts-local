@@ -16,9 +16,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from tts_service import VieNeuProService, encode_audio
+from tts_service import DEFAULT_PREVIEW_TEXT, VieNeuProService, encode_audio
 
 STATIC_DIR = Path(__file__).parent / "static"
+FAVICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    '<rect width="32" height="32" rx="8" fill="#18181b"/>'
+    '<polygon points="12,9 23,16 12,23" fill="#ffffff"/>'
+    "</svg>"
+)
 service: VieNeuProService | None = None
 
 # Lightweight in-memory job registry for progress-tracked SRT / Dialogue / Long-text synthesis
@@ -210,6 +216,15 @@ def index():
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(
+        content=FAVICON_SVG,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
+
+
 @app.get("/health")
 def health():
     svc = _require_service()
@@ -239,6 +254,50 @@ def list_voices():
         "precision": svc.precision,
         "voices": svc.list_all_voices(),
     }
+
+
+@app.get("/v1/voices/{voice_id:path}/preview-stream")
+async def preview_voice_stream(voice_id: str, request: Request, text: str | None = None):
+    """Low-latency streaming preview (~0.4s TTFA, backed by Disk Cache)."""
+    svc = _require_service()
+    sample_text = (text or "").strip() or DEFAULT_PREVIEW_TEXT
+    cancel_ev = threading.Event()
+    try:
+        gen, meta = svc.stream_pcm(
+            sample_text,
+            voice=voice_id,
+            temperature=0.65,
+            speed=1.0,
+            pitch=0.0,
+            clean_markdown=True,
+            normalize=True,
+            use_cache=True,
+            target_sr=24000,
+            cancel_event=cancel_ev,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    async def async_wrapper():
+        try:
+            for chunk in gen:
+                if await request.is_disconnected():
+                    cancel_ev.set()
+                    break
+                yield chunk
+        finally:
+            cancel_ev.set()
+
+    return StreamingResponse(
+        async_wrapper(),
+        media_type="application/octet-stream",
+        headers={
+            "X-Sample-Rate": str(meta["sample_rate"]),
+            "X-Cache": meta["cache"],
+            "X-Precision": meta["precision"],
+            "Cache-Control": "no-cache",
+        },
+    )
 
 
 @app.get("/v1/voices/{voice_id:path}/preview")
