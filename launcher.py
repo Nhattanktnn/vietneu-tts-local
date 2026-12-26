@@ -124,6 +124,15 @@ def _run_server_worker() -> None:
     from log_buffer import install_log_capture
 
     os.chdir(BASE_DIR)
+    # If we just auto-updated from an older flat Portable install, reorganize cleanly into app/ now!
+    if os.environ.get("VIENEU_IS_RESTART") == "1":
+        try:
+            from updater import spawn_flat_to_app_migrator
+
+            if spawn_flat_to_app_migrator():
+                os._exit(0)
+        except Exception:
+            pass
     install_log_capture()
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
     local_cache = BASE_DIR / "models" / "hf_cache"
@@ -183,12 +192,13 @@ def _run_supervisor(*, app_mode: bool) -> None:
         return
 
     splash_opened = False
-    if app_mode and open_browser and SPLASH_PATH.exists():
+    is_initial_restart = os.environ.get("VIENEU_IS_RESTART") == "1"
+    if app_mode and open_browser and SPLASH_PATH.exists() and not is_initial_restart:
         splash_url = SPLASH_PATH.as_uri() + f"?port={port}"
         _open_app_window(splash_url)
         splash_opened = True
 
-    is_restart = False
+    is_restart = is_initial_restart
     while True:
         env = dict(os.environ)
         env["VIENEU_SUPERVISED"] = "1"

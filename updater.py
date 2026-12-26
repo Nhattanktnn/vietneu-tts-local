@@ -354,9 +354,122 @@ def _maybe_install_requirements(old_req_text: str, new_req_path: Path) -> bool:
         return False
 
 
+def _should_migrate_flat_portable() -> bool:
+    """True when running a flat Windows Portable install that can be organized into app/."""
+    return (
+        sys.platform == "win32"
+        and os.environ.get("VIENEU_SKIP_MIGRATE") != "1"
+        and BASE_DIR.name.lower() != "app"
+        and (BASE_DIR / "python" / "python.exe").exists()
+        and (BASE_DIR / "VieNeu-TTS Pro.vbs").exists()
+        and not (BASE_DIR / ".git").exists()
+        and not (BASE_DIR / "app" / "python" / "python.exe").exists()
+    )
+
+
+def build_flat_to_app_migrator_ps1(root_dir: Path) -> str:
+    """Generate a self-deleting PowerShell script that moves a flat Portable folder into app/."""
+    root_escaped = str(root_dir).replace("'", "''")
+    return f"""$ErrorActionPreference = 'SilentlyContinue'
+$root = '{root_escaped}'
+$appDir = Join-Path $root 'app'
+$keepNames = @('app', 'VieNeu-TTS Pro.vbs', 'Tao-Loi-Tat-Desktop.vbs')
+$dropFiles = @('Dockerfile', 'docker-compose.yml', '.gitignore', '.gitattributes')
+
+Start-Sleep -Seconds 2
+if (-not (Test-Path -LiteralPath $appDir)) {{
+    New-Item -ItemType Directory -Path $appDir -Force | Out-Null
+}}
+
+# Wait for python.exe to fully exit and release DLL locks before moving anything
+$pySrc = Join-Path $root 'python'
+$pyDst = Join-Path $appDir 'python'
+$movedPy = $false
+for ($i = 0; $i -lt 20; $i++) {{
+    if (Test-Path -LiteralPath $pyDst) {{
+        $movedPy = $true
+        break
+    }}
+    try {{
+        Move-Item -LiteralPath $pySrc -Destination $pyDst -ErrorAction Stop
+        $movedPy = $true
+        break
+    }} catch {{
+        Start-Sleep -Seconds 1
+    }}
+}}
+
+if ($movedPy) {{
+    $items = Get-ChildItem -LiteralPath $root -Force
+    foreach ($item in $items) {{
+        if ($keepNames -contains $item.Name) {{ continue }}
+        if ($dropFiles -contains $item.Name) {{
+            Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction SilentlyContinue
+            continue
+        }}
+        $target = Join-Path $appDir $item.Name
+        Move-Item -LiteralPath $item.FullName -Destination $target -Force -ErrorAction SilentlyContinue
+    }}
+    foreach ($bat in @('start.bat', 'start-console.bat')) {{
+        $pend = Join-Path $appDir ($bat + '.pending')
+        $dest = Join-Path $appDir $bat
+        if (Test-Path -LiteralPath $pend) {{
+            Move-Item -LiteralPath $pend -Destination $dest -Force -ErrorAction SilentlyContinue
+        }}
+    }}
+}} else {{
+    $env:VIENEU_SKIP_MIGRATE = '1'
+}}
+
+$env:VIENEU_IS_RESTART = '1'
+$vbs = Join-Path $root 'VieNeu-TTS Pro.vbs'
+if (Test-Path -LiteralPath $vbs) {{
+    Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $vbs + '"') -WorkingDirectory $root -WindowStyle Hidden
+}}
+Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+"""
+
+
+def spawn_flat_to_app_migrator() -> bool:
+    """Spawn detached PowerShell migrator to reorganize flat Portable folder into app/ after exit."""
+    if not _should_migrate_flat_portable():
+        return False
+    ps_bin = shutil.which("powershell") or shutil.which("powershell.exe")
+    if not ps_bin:
+        return False
+    try:
+        script_path = Path(tempfile.gettempdir()) / f"vieneu_migrate_app_{os.getpid()}.ps1"
+        script_text = build_flat_to_app_migrator_ps1(BASE_DIR)
+        # UTF-8 with BOM so Windows PowerShell 5.1 reads Vietnamese/Unicode folder paths accurately
+        script_path.write_bytes(b"\xef\xbb\xbf" + script_text.encode("utf-8"))
+        subprocess.Popen(
+            [
+                ps_bin,
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(script_path),
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0),
+        )
+        return True
+    except Exception:
+        return False
+
+
 def _schedule_restart(delay_sec: float = 1.6) -> None:
     def _exit_soon() -> None:
         time.sleep(delay_sec)
+        if spawn_flat_to_app_migrator():
+            # Exit 0 so supervisor also exits cleanly and unlocks python/ for migration
+            os._exit(0)
         os._exit(RESTART_EXIT_CODE)
 
     threading.Thread(target=_exit_soon, daemon=True).start()
