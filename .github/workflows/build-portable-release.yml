@@ -1,0 +1,111 @@
+name: Build & Upload Portable Win64 Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to attach the Portable Win64 zip (e.g. v6.3.0)"
+        required: true
+        default: "v6.3.0"
+      base_tag:
+        description: "Existing release tag providing embedded python/ and models/ base"
+        required: false
+        default: "v6.2.0"
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-portable:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine release tag
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.release_tag || github.event.release.tag_name }}"
+          BASE_TAG="${{ github.event.inputs.base_tag || 'v6.2.0' }}"
+          # Format version label: v6.3.0 -> V6.3, v6.3.1 -> V6.3.1
+          VER="${TAG#v}"
+          if [[ "$VER" =~ ^([0-9]+\.[0-9]+)\.0$ ]]; then
+            VER_SHORT="V${BASH_REMATCH[1]}"
+          else
+            VER_SHORT="V${VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "base_tag=${BASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "ver_short=${VER_SHORT}" >> "$GITHUB_OUTPUT"
+          echo "Tag=${TAG} | Base=${BASE_TAG} | Short=${VER_SHORT}"
+
+      - name: Checkout release code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Download Portable Win64 base (embedded Python & ONNX models)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/portable_base /tmp/portable_stage
+          gh release download "${{ steps.meta.outputs.base_tag }}" \
+            --repo "${{ github.repository }}" \
+            --pattern "*Portable-Win64*.zip" \
+            --dir /tmp/portable_base \
+            --clobber
+          BASE_ZIP=$(ls /tmp/portable_base/*Portable-Win64*.zip | head -n 1)
+          echo "Using base zip: $BASE_ZIP"
+          unzip -q "$BASE_ZIP" -d /tmp/portable_base/extracted
+
+      - name: Assemble Portable Win64 package
+        run: |
+          VER_SHORT="${{ steps.meta.outputs.ver_short }}"
+          FOLDER="VieNeu-TTS-v3Turbo-Pro_${VER_SHORT}"
+          DST="/tmp/portable_stage/${FOLDER}"
+          BASE_DIR=$(find /tmp/portable_base/extracted -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          mkdir -p "$DST/static" "$DST/voice_packs" "$DST/custom_voices" "$DST/cache"
+
+          # Copy embedded Python runtime and offline ONNX models from base
+          cp -a "$BASE_DIR/python" "$DST/python"
+          cp -a "$BASE_DIR/models" "$DST/models"
+
+          # Copy updated release source files
+          for f in .gitignore Dockerfile README.md audio_utils.py dictionary.json docker-compose.yml launcher.py r2_storage.py requirements.txt server.py settings.json srt_utils.py start.bat text_cleaner.py tts_service.py updater.py version.json; do
+            if [ -f "$f" ]; then
+              cp -f "$f" "$DST/$f"
+            fi
+          done
+          cp -f static/index.html "$DST/static/index.html"
+          cp -f voice_packs/*.json "$DST/voice_packs/"
+          touch "$DST/custom_voices/.gitkeep"
+
+          # Ensure Windows CRLF line endings for start.bat
+          python3 -c "
+          from pathlib import Path
+          p = Path('$DST/start.bat')
+          txt = p.read_text(encoding='utf-8').replace('\r\n', '\n').replace('\n', '\r\n')
+          p.write_bytes(txt.encode('utf-8'))
+          "
+
+          # Clean stale pycache
+          find "$DST" -maxdepth 2 -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+
+          test -f "$DST/python/python.exe"
+          test -f "$DST/version.json"
+          test -f "$DST/updater.py"
+          test -f "$DST/r2_storage.py"
+          test -f "$DST/start.bat"
+
+          OUT_ZIP="/tmp/VieNeu-TTS-v3Turbo-Pro-Portable-Win64_${VER_SHORT}.zip"
+          (cd /tmp/portable_stage && zip -qr "$OUT_ZIP" "$FOLDER")
+          unzip -tq "$OUT_ZIP"
+          ls -lh "$OUT_ZIP"
+          echo "OUT_ZIP=${OUT_ZIP}" >> "$GITHUB_ENV"
+
+      - name: Upload Portable Win64 zip to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ steps.meta.outputs.tag }}" "$OUT_ZIP" \
+            --repo "${{ github.repository }}" \
+            --clobber
