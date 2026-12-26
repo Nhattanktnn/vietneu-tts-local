@@ -3,12 +3,22 @@ from __future__ import annotations
 import datetime
 import hashlib
 import hmac
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+
+
+def _ssl_context() -> ssl.SSLContext:
+    try:
+        import certifi
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
 
 
 def _hmac_sha256(key: bytes, msg: str) -> bytes:
@@ -169,7 +179,7 @@ class R2StorageClient:
             method=method.upper(),
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with urllib.request.urlopen(req, timeout=self.timeout, context=_ssl_context()) as resp:
                 return resp.status, resp.read(), dict(resp.headers.items())
         except urllib.error.HTTPError as exc:
             err_body = ""

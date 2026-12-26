@@ -513,10 +513,24 @@ def sync_r2(
 # ---------- In-App Auto-Update Endpoints (GitHub Releases) ----------
 @app.get("/v1/update/check")
 def api_check_update():
+    local = get_local_version_info()
     try:
-        return check_for_update()
+        data = check_for_update()
+        return {"ok": True, "needs_token": False, **data}
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        msg = str(exc)
+        needs_token = ("Private" in msg) or ("404" in msg) or ("401" in msg) or ("Token" in msg)
+        return {
+            "ok": False,
+            "needs_token": needs_token,
+            "error": msg,
+            "repo": local["repo"],
+            "current_version": local["version"],
+            "latest_version": local["version"],
+            "has_update": False,
+            "has_github_token": has_github_token(),
+            "release_url": f"https://github.com/{local['repo']}/releases",
+        }
 
 
 @app.get("/v1/update/status")

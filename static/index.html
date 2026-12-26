@@ -3077,13 +3077,38 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       }
       try {
         const res = await fetch("/v1/update/check");
-        if (!res.ok) throw new Error(await res.text());
+        if (!res.ok) {
+          let errMsg = await res.text();
+          try {
+            const j = JSON.parse(errMsg);
+            if (j.detail) errMsg = j.detail;
+          } catch {}
+          throw new Error(errMsg);
+        }
         const info = await res.json();
         lastUpdateCheck = info;
 
         updCurVer.textContent = `v${info.current_version}`;
-        updLatestVer.textContent = `v${info.latest_version}`;
+        updLatestVer.textContent = info.ok === false ? "Cần xác thực" : `v${info.latest_version}`;
         updGithubLink.href = info.release_url || "https://github.com/Nhattanktnn/vietneu-tts-local/releases";
+        document.getElementById("updTokenHint").textContent = info.has_github_token ? "Đã lưu Token" : "Tùy chọn";
+
+        if (info.ok === false) {
+          updReleaseNotesWrap.style.display = "none";
+          applyUpdateBtn.disabled = true;
+          applyUpdateBtn.textContent = "Chưa kiểm tra được";
+          if (!silent) {
+            updSubTitle.textContent = info.needs_token
+              ? "Kho GitHub đang Private — cần nhập GitHub Token để kiểm tra"
+              : "Không thể kết nối GitHub";
+            updStatus.textContent = info.error || "Không kiểm tra được cập nhật.";
+            updStatus.className = "status err";
+            if (info.needs_token) {
+              document.getElementById("updTokenBox").open = true;
+            }
+          }
+          return;
+        }
 
         if (info.release_notes) {
           updReleaseTitle.textContent = info.release_name || `Phiên bản v${info.latest_version}`;

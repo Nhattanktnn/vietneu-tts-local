@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -125,6 +126,15 @@ def save_github_token(token: str) -> bool:
     return bool(cfg["github_token"])
 
 
+def _ssl_context() -> ssl.SSLContext:
+    try:
+        import certifi
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
 def _github_headers(token: str = "") -> dict[str, str]:
     headers = {
         "Accept": "application/vnd.github+json",
@@ -138,13 +148,13 @@ def _github_headers(token: str = "") -> dict[str, str]:
 def _github_get_json(url: str, token: str = "", timeout: int = 15) -> dict[str, Any]:
     req = urllib.request.Request(url, headers=_github_headers(token))
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise RuntimeError(
-                "Không truy cập được bản phát hành (HTTP 404). "
-                "Nếu kho GitHub đang ở chế độ Riêng tư (Private), hãy nhập GitHub Token bên dưới hoặc chuyển repo sang Public."
+                "Kho GitHub đang để Riêng tư (Private) nên không thể kiểm tra tự động khi chưa có Token. "
+                "Hãy dán GitHub Token (quyền Contents: Read) vào ô bên dưới hoặc chuyển repo sang Public."
             ) from exc
         if exc.code == 401:
             raise RuntimeError("GitHub Token không hợp lệ hoặc đã hết hạn (HTTP 401).") from exc
@@ -152,14 +162,14 @@ def _github_get_json(url: str, token: str = "", timeout: int = 15) -> dict[str, 
             raise RuntimeError("GitHub API đang giới hạn tần suất (Rate Limit) hoặc Token thiếu quyền.") from exc
         raise RuntimeError(f"Lỗi kiểm tra GitHub Release (HTTP {exc.code}).") from exc
     except urllib.error.URLError as exc:
-        raise RuntimeError(f"Không có kết nối Internet tới GitHub: {exc.reason}") from exc
+        raise RuntimeError(f"Không kết nối được tới GitHub: {exc.reason}") from exc
 
 
 def _github_latest_via_redirect(repo: str, timeout: int = 15) -> dict[str, Any]:
     """Rate-limit-free fallback for public repos: follow /releases/latest redirect."""
     url = f"https://github.com/{repo}/releases/latest"
     req = urllib.request.Request(url, headers={"User-Agent": "VieNeu-TTS-Local-Pro-Updater/6.3"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
         final_url = resp.geturl()
     m = re.search(r"/releases/tag/([^/?#]+)", final_url)
     if not m:
@@ -376,7 +386,7 @@ def _run_update_worker(force: bool = False) -> None:
         downloaded_ok = False
         try:
             req = urllib.request.Request(zip_url, headers=_github_headers(token))
-            with urllib.request.urlopen(req, timeout=120) as resp, open(zip_path, "wb") as out_f:
+            with urllib.request.urlopen(req, timeout=120, context=_ssl_context()) as resp, open(zip_path, "wb") as out_f:
                 total_hdr = resp.headers.get("Content-Length")
                 total_bytes = int(total_hdr) if total_hdr and total_hdr.isdigit() else 0
                 downloaded = 0
