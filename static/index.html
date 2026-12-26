@@ -804,14 +804,14 @@
       overflow-y: auto;
       color: var(--text);
     }
-    .r2-box {
+    .collapse-box {
       margin-top: 14px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--surface-subtle);
       padding: 12px 14px;
     }
-    .r2-box summary {
+    .collapse-box summary {
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -821,8 +821,8 @@
       list-style: none;
       user-select: none;
     }
-    .r2-box summary::-webkit-details-marker { display: none; }
-    .r2-body {
+    .collapse-box summary::-webkit-details-marker { display: none; }
+    .collapse-body {
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px solid var(--border);
@@ -1190,9 +1190,8 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
         <div class="section-head">
           <div>
             <h2 class="section-title">Lưu giọng Clone cố định (Hỗ trợ file dài &gt; 1 phút)</h2>
-            <p class="hint">Tải file ghi âm mọi độ dài (WAV / MP3 / M4A / OGG / FLAC / WebM / MP4) hoặc thu từ Micro — phân tích toàn bộ file để giữ âm sắc &amp; nhấn nhá tự nhiên</p>
+            <p class="hint">Tải file ghi âm mọi độ dài (WAV / MP3 / M4A / OGG / FLAC / WebM / MP4) hoặc thu từ Micro — phân tích toàn bộ file để giữ âm sắc &amp; nhấn nhá tự nhiên, lưu cục bộ siêu nhẹ (~20 KB/giọng)</p>
           </div>
-          <span class="pill" id="r2Badge">R2: Chưa bật</span>
         </div>
 
         <div class="grid-2">
@@ -1239,55 +1238,6 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
             <span id="cloneProgressPct">0%</span>
           </div>
         </div>
-
-        <!-- CLOUDFLARE R2 STORAGE & SYNC -->
-        <details class="r2-box" id="r2Details">
-          <summary>
-            <span>Lưu trữ &amp; Đồng bộ giọng Clone lên Cloudflare R2</span>
-            <span class="hint" id="r2SummaryHint">Nhấn để cấu hình / đồng bộ</span>
-          </summary>
-          <div class="r2-body">
-            <p class="hint" style="margin-bottom:10px">
-              Tự động sao lưu toàn bộ file âm thanh gốc (&gt; 1 phút) và dữ liệu giọng Clone lên Cloudflare R2, giúp giữ nguyên giọng khi đổi máy hoặc cài lại.
-            </p>
-            <div style="margin-bottom:10px">
-              <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:600;cursor:pointer">
-                <input type="checkbox" id="r2Enabled" />
-                Bật tự động lưu lên Cloudflare R2 khi Clone / Trộn giọng
-              </label>
-            </div>
-            <div class="grid-3">
-              <div>
-                <label class="field-label" for="r2AccountId">Cloudflare Account ID</label>
-                <input id="r2AccountId" type="text" placeholder="Ví dụ: 1314863bb77..." />
-              </div>
-              <div>
-                <label class="field-label" for="r2Bucket">Tên Bucket R2</label>
-                <input id="r2Bucket" type="text" placeholder="Ví dụ: ai-training-studio-assets" />
-              </div>
-              <div>
-                <label class="field-label" for="r2Prefix">Thư mục lưu (Prefix)</label>
-                <input id="r2Prefix" type="text" placeholder="vietneu-voices" value="vietneu-voices" />
-              </div>
-            </div>
-            <div class="grid-2" style="margin-top:10px">
-              <div>
-                <label class="field-label" for="r2AccessKey">R2 Access Key ID</label>
-                <input id="r2AccessKey" type="text" placeholder="Access Key ID của R2 API Token" />
-              </div>
-              <div>
-                <label class="field-label" for="r2SecretKey">R2 Secret Access Key</label>
-                <input id="r2SecretKey" type="password" placeholder="Secret Access Key (để trống nếu giữ khóa cũ)" />
-              </div>
-            </div>
-            <div class="actions" style="margin-top:12px">
-              <button id="saveR2Btn" class="btn btn-primary btn-sm">Lưu cấu hình R2</button>
-              <button id="testR2Btn" class="btn btn-secondary btn-sm">Kiểm tra kết nối</button>
-              <button id="syncR2Btn" class="btn btn-ghost btn-sm">Đồng bộ giọng từ R2 về máy</button>
-              <span class="status" id="r2Status"></span>
-            </div>
-          </div>
-        </details>
 
         <div id="customVoicesList" style="margin-top:18px"></div>
       </div>
@@ -1444,7 +1394,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
           <div class="release-notes" id="updReleaseNotes"></div>
         </div>
         <p class="hint" style="margin:0">
-          Trình cập nhật sẽ tự động tải gói mới, sao lưu bản cũ và <strong>giữ nguyên 100% giọng Clone, từ điển, cấu hình R2, cài đặt &amp; model ONNX</strong>. Sau khi xong phần mềm sẽ tự khởi động lại.
+          Trình cập nhật sẽ tự động tải gói mới, sao lưu bản cũ và <strong>giữ nguyên 100% giọng Clone, từ điển, cài đặt &amp; model ONNX</strong>. Sau khi xong phần mềm sẽ tự khởi động lại.
         </p>
         <div class="progress-wrap" id="updProgressWrap">
           <div class="progress-bar"><div class="progress-fill" id="updProgressFill"></div></div>
@@ -1459,12 +1409,12 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
           <a id="updGithubLink" class="btn btn-ghost btn-sm" href="https://github.com/Nhattanktnn/vietneu-tts-local/releases" target="_blank">Xem trên GitHub</a>
         </div>
         <span class="status" id="updStatus"></span>
-        <details class="r2-box" id="updTokenBox" style="margin-top:4px">
+        <details class="collapse-box" id="updTokenBox" style="margin-top:4px">
           <summary>
             <span>GitHub Token (chỉ cần nếu kho GitHub đang để Riêng tư / Private)</span>
             <span class="hint" id="updTokenHint">Tùy chọn</span>
           </summary>
-          <div class="r2-body">
+          <div class="collapse-body">
             <div style="display:flex;gap:8px;align-items:center">
               <input id="updGithubToken" type="password" placeholder="ghp_... hoặc github_pat_... (quyền Contents: Read)" style="flex:1" />
               <button id="saveUpdTokenBtn" class="btn btn-secondary btn-sm">Lưu &amp; Kiểm tra</button>
@@ -2048,9 +1998,6 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         document.getElementById("updateBtnLabel").textContent = `${appVer} · Cập nhật`;
       }
       cacheStats.textContent = `Disk Cache: ${h.cache.entries} câu (${h.cache.size_mb} / ${h.cache.max_mb} MB)`;
-      if (h.r2 && typeof applyR2ConfigUI === "function") {
-        applyR2ConfigUI(h.r2, !keepSelected);
-      }
 
       const customs = vData.voices.filter(v => v.type === "custom");
       const listEl = document.getElementById("customVoicesList");
@@ -2713,8 +2660,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
         document.getElementById("blendName").value = "";
-        const r2Tag = data.voice && data.voice.r2 && data.voice.r2.synced ? " · đã lưu R2" : "";
-        st.textContent = `Đã lưu giọng "${data.voice.name}"${r2Tag} — chọn ngay ở tab Đọc văn bản!`;
+        st.textContent = `Đã lưu giọng "${data.voice.name}" — chọn ngay ở tab Đọc văn bản!`;
         st.className = "status ok";
         await refreshHealthAndVoices(false);
         voiceSelect.value = data.voice.id;
@@ -2925,9 +2871,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         cloneFilePreview.style.display = "none";
         recordedWavBlob = null;
 
-        let extra = voice.duration_sec ? ` (phân tích toàn bộ ${fmtDurationMMSS(voice.duration_sec)} · ${voice.chunks_analyzed || 1} đoạn)` : "";
-        if (voice.r2 && voice.r2.synced) extra += " · đã lưu Cloudflare R2";
-        if (voice.r2 && voice.r2.warning) extra += ` · Cảnh báo R2: ${voice.r2.warning}`;
+        const extra = voice.duration_sec ? ` (phân tích toàn bộ ${fmtDurationMMSS(voice.duration_sec)} · ${voice.chunks_analyzed || 1} đoạn)` : "";
         st.textContent = `Đã lưu giọng "${voice.name || name}"${extra} — chọn ngay ở tab Đọc văn bản!`;
         st.className = "status ok";
         await refreshHealthAndVoices(false);
@@ -2943,108 +2887,6 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         activeCloneXhr = null;
         btn.disabled = false;
         cancelCloneBtn.style.display = "none";
-      }
-    });
-
-    // ---------- Cloudflare R2 Storage & Sync Controls ----------
-    let r2FieldsHydrated = false;
-    function applyR2ConfigUI(r2, forceFill = false) {
-      const badge = document.getElementById("r2Badge");
-      const hint = document.getElementById("r2SummaryHint");
-      if (r2.enabled && r2.configured) {
-        badge.textContent = `R2: ${r2.bucket}`;
-        hint.textContent = `Đang bật (${r2.bucket}/${r2.prefix})`;
-      } else if (r2.enabled) {
-        badge.textContent = "R2: Thiếu khóa";
-        hint.textContent = "Đã bật nhưng chưa đủ thông tin";
-      } else {
-        badge.textContent = "R2: Chưa bật";
-        hint.textContent = r2.configured ? `Đã cấu hình (${r2.bucket}) · Đang tắt` : "Nhấn để cấu hình / đồng bộ";
-      }
-      if (!r2FieldsHydrated || forceFill) {
-        document.getElementById("r2Enabled").checked = Boolean(r2.enabled);
-        document.getElementById("r2AccountId").value = r2.account_id || "";
-        document.getElementById("r2Bucket").value = r2.bucket || "";
-        document.getElementById("r2Prefix").value = r2.prefix || "vietneu-voices";
-        document.getElementById("r2AccessKey").value = r2.access_key_id || "";
-        document.getElementById("r2SecretKey").placeholder = r2.has_secret_key
-          ? "•••••••• (đã lưu — để trống nếu giữ nguyên)"
-          : "Secret Access Key của R2 API Token";
-        r2FieldsHydrated = true;
-      }
-    }
-
-    async function saveR2SettingsFromUI() {
-      const payload = {
-        r2_enabled: document.getElementById("r2Enabled").checked,
-        r2_account_id: document.getElementById("r2AccountId").value.trim(),
-        r2_bucket: document.getElementById("r2Bucket").value.trim(),
-        r2_prefix: document.getElementById("r2Prefix").value.trim() || "vietneu-voices",
-        r2_access_key_id: document.getElementById("r2AccessKey").value.trim(),
-      };
-      const secretVal = document.getElementById("r2SecretKey").value.trim();
-      if (secretVal) payload.r2_secret_access_key = secretVal;
-      const res = await fetch("/v1/r2/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const updated = await res.json();
-      document.getElementById("r2SecretKey").value = "";
-      applyR2ConfigUI(updated, true);
-      return updated;
-    }
-
-    document.getElementById("saveR2Btn").addEventListener("click", async () => {
-      const st = document.getElementById("r2Status");
-      st.textContent = "Đang lưu cấu hình R2...";
-      st.className = "status";
-      try {
-        await saveR2SettingsFromUI();
-        st.textContent = "Đã lưu cấu hình Cloudflare R2 vào settings.json!";
-        st.className = "status ok";
-      } catch (err) {
-        st.textContent = "Lỗi: " + err.message;
-        st.className = "status err";
-      }
-    });
-
-    document.getElementById("testR2Btn").addEventListener("click", async () => {
-      const st = document.getElementById("r2Status");
-      st.textContent = "Đang lưu & kiểm tra kết nối R2...";
-      st.className = "status";
-      try {
-        await saveR2SettingsFromUI();
-        const res = await fetch("/v1/r2/test", { method: "POST" });
-        if (!res.ok) throw new Error(await res.text());
-        const d = await res.json();
-        st.textContent = `Kết nối thành công tới bucket "${d.bucket}"!`;
-        st.className = "status ok";
-      } catch (err) {
-        st.textContent = "Lỗi kết nối R2: " + err.message;
-        st.className = "status err";
-      }
-    });
-
-    document.getElementById("syncR2Btn").addEventListener("click", async () => {
-      const st = document.getElementById("r2Status");
-      const btn = document.getElementById("syncR2Btn");
-      btn.disabled = true;
-      st.textContent = "Đang tải danh sách giọng Clone từ R2...";
-      st.className = "status";
-      try {
-        const res = await fetch("/v1/r2/sync", { method: "POST" });
-        if (!res.ok) throw new Error(await res.text());
-        const d = await res.json();
-        st.textContent = `Đồng bộ xong: tải mới ${d.downloaded} giọng, giữ sẵn ${d.skipped} giọng.`;
-        st.className = "status ok";
-        await refreshHealthAndVoices(true);
-      } catch (err) {
-        st.textContent = "Lỗi đồng bộ R2: " + err.message;
-        st.className = "status err";
-      } finally {
-        btn.disabled = false;
       }
     });
 

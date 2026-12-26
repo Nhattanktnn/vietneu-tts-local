@@ -9,8 +9,7 @@ Studio & API tổng hợp giọng nói tiếng Việt (+ tiếng Anh) chạy thu
 
 ## Tính năng chính
 - **129 giọng tiếng Việt sẵn có (100% offline):** gồm **25 giọng gốc VieNeu** (Bắc–Trung–Nam) + **104 giọng cộng đồng** (`voice_packs/community_vi_pack.json`, nhiều sắc thái *mặc định / Hào hứng / Điềm tĩnh*, hỗ trợ thả thêm mọi file `*.json` vào `voice_packs/`).
-- **Clone giọng từ toàn bộ file > 1 phút & Trộn 2 giọng (Voice Blender):** hỗ trợ mọi định dạng (`WAV/MP3/M4A/OGG/FLAC/WebM/MP4`), phân tích toàn bộ bản ghi để giữ âm sắc & nhấn nhá tự nhiên, có thanh tiến trình + thu âm Micro trực tiếp.
-- **Lưu trữ & Đồng bộ Cloudflare R2 (tùy chọn):** tự động sao lưu file âm thanh gốc và giọng Clone lên Cloudflare R2, đồng bộ 1 chạm khi đổi máy hoặc cài lại.
+- **Clone giọng từ toàn bộ file > 1 phút & Trộn 2 giọng (Voice Blender):** hỗ trợ mọi định dạng (`WAV/MP3/M4A/OGG/FLAC/WebM/MP4`), phân tích toàn bộ bản ghi để giữ âm sắc & nhấn nhá tự nhiên, lưu cục bộ siêu nhẹ (~20 KB/giọng), có thanh tiến trình + thu âm Micro trực tiếp.
 - **Tự động cập nhật 1 chạm trên giao diện:** kiểm tra và cài đặt bản phát hành mới nhất từ GitHub Releases, tự khởi động lại và giữ nguyên 100% `python/`, `models/`, `custom_voices/`, `settings.json`, `dictionary.json`.
 - **Tốc độ nhanh trên CPU (`INT8` / `FP32`):** Streaming thời gian thực (`/v1/tts-stream`, ra tiếng sau ~0.4s) kèm bộ đệm chống giật `350 ms` và nút Dừng tức thì.
 - **Chỉnh tốc độ (`0.75× – 1.50×`) & Cao độ (`-3 → +3` bán cung):** thuật toán WSOLA $O(1)$ thuần NumPy + `soxr` (không cần `librosa`/`numba`), tự cân bằng âm lượng.

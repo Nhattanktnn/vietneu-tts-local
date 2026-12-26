@@ -220,16 +220,6 @@ class DictionaryUpdateRequest(BaseModel):
     entries: dict[str, str]
 
 
-class R2ConfigRequest(BaseModel):
-    r2_enabled: bool | None = None
-    r2_account_id: str | None = None
-    r2_endpoint: str | None = None
-    r2_bucket: str | None = None
-    r2_access_key_id: str | None = None
-    r2_secret_access_key: str | None = None
-    r2_prefix: str | None = None
-
-
 class UpdateApplyRequest(BaseModel):
     force: bool = False
 
@@ -239,7 +229,7 @@ def _require_localhost(request: Request) -> None:
     if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
         raise HTTPException(
             status_code=403,
-            detail="Thao tác quản trị (cập nhật / cấu hình R2) chỉ được phép thực hiện từ máy cục bộ (localhost).",
+            detail="Thao tác cập nhật phần mềm chỉ được phép thực hiện từ máy cục bộ (localhost).",
         )
 
 
@@ -277,7 +267,6 @@ def health():
         "total_voices": len(svc.preset_voices) + len(svc.pack_voices) + len(svc.custom_voices),
         "dictionary_entries": len(svc.dictionary),
         "cache": svc.cache.stats(),
-        "r2": svc.get_r2_config_public(),
         "api_key_protected": bool(str(svc.settings.get("api_key", "")).strip()),
     }
 
@@ -458,56 +447,6 @@ async def start_custom_voice_job(
 
     threading.Thread(target=_run_clone, daemon=True).start()
     return _job_public(job)
-
-
-# ---------- Cloudflare R2 Voice Storage Endpoints ----------
-@app.get("/v1/r2/config")
-def get_r2_config():
-    svc = _require_service()
-    return svc.get_r2_config_public()
-
-
-@app.post("/v1/r2/config")
-def set_r2_config(
-    req: R2ConfigRequest,
-    request: Request,
-    authorization: str | None = Header(default=None),
-    x_api_key: str | None = Header(default=None),
-):
-    _require_localhost(request)
-    _check_api_key(authorization, x_api_key)
-    svc = _require_service()
-    return svc.update_r2_config(req.model_dump())
-
-
-@app.post("/v1/r2/test")
-def test_r2(
-    request: Request,
-    authorization: str | None = Header(default=None),
-    x_api_key: str | None = Header(default=None),
-):
-    _require_localhost(request)
-    _check_api_key(authorization, x_api_key)
-    svc = _require_service()
-    try:
-        return svc.test_r2_connection()
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-
-@app.post("/v1/r2/sync")
-def sync_r2(
-    request: Request,
-    authorization: str | None = Header(default=None),
-    x_api_key: str | None = Header(default=None),
-):
-    _require_localhost(request)
-    _check_api_key(authorization, x_api_key)
-    svc = _require_service()
-    try:
-        return svc.sync_custom_voices_from_r2()
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 # ---------- In-App Auto-Update Endpoints (GitHub Releases) ----------

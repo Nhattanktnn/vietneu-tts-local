@@ -28,7 +28,6 @@ from audio_utils import (
     score_prosody_expressiveness,
     split_active_speech_chunks,
 )
-from r2_storage import R2StorageClient
 from srt_utils import parse_dialogue, parse_srt, split_long_text_segments
 from text_cleaner import clean_text_for_tts
 
@@ -128,13 +127,6 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "cache_max_mb": 200,
     "api_key": "",
     "open_browser": True,
-    "r2_enabled": False,
-    "r2_account_id": "",
-    "r2_endpoint": "",
-    "r2_bucket": "",
-    "r2_access_key_id": "",
-    "r2_secret_access_key": "",
-    "r2_prefix": "vietneu-voices",
     "github_token": "",
 }
 
@@ -601,129 +593,6 @@ class VieNeuProService:
             )
         return self.preset_obj_cache[voice_id]
 
-    # ---------- Cloudflare R2 Voice Storage & Sync ----------
-    def get_r2_client(self) -> R2StorageClient:
-        return R2StorageClient.from_settings(self.settings)
-
-    def get_r2_config_public(self) -> dict[str, Any]:
-        client = self.get_r2_client()
-        return {
-            "enabled": bool(self.settings.get("r2_enabled", False)),
-            "configured": client.is_configured,
-            "account_id": client.account_id,
-            "endpoint": client.endpoint,
-            "bucket": client.bucket,
-            "access_key_id": client.access_key_id,
-            "has_secret_key": bool(client.secret_access_key),
-            "prefix": client.prefix,
-        }
-
-    def update_r2_config(self, cfg: dict[str, Any]) -> dict[str, Any]:
-        for key in ("r2_account_id", "r2_endpoint", "r2_bucket", "r2_access_key_id", "r2_prefix"):
-            if key in cfg and cfg[key] is not None:
-                self.settings[key] = str(cfg[key]).strip()
-        if "r2_enabled" in cfg and cfg["r2_enabled"] is not None:
-            self.settings["r2_enabled"] = bool(cfg["r2_enabled"])
-        if "r2_secret_access_key" in cfg and cfg["r2_secret_access_key"]:
-            self.settings["r2_secret_access_key"] = str(cfg["r2_secret_access_key"]).strip()
-        save_settings(self.settings)
-        return self.get_r2_config_public()
-
-    def test_r2_connection(self) -> dict[str, Any]:
-        client = self.get_r2_client()
-        return client.test_connection()
-
-    def _upload_voice_to_r2(
-        self,
-        vid: str,
-        npz_path: Path,
-        meta_path: Path,
-        *,
-        raw_audio_path: Path | None = None,
-        raw_filename: str | None = None,
-    ) -> dict[str, Any]:
-        if not bool(self.settings.get("r2_enabled", False)):
-            return {"synced": False}
-        client = self.get_r2_client()
-        if not client.is_configured:
-            return {"synced": False, "warning": "R2 đã bật nhưng chưa điền đủ thông tin kết nối."}
-
-        result: dict[str, Any] = {"synced": False}
-        try:
-            if raw_audio_path and raw_audio_path.exists():
-                ext = Path(raw_filename or raw_audio_path.name).suffix.lower() or ".wav"
-                ct_map = {
-                    ".wav": "audio/wav",
-                    ".mp3": "audio/mpeg",
-                    ".ogg": "audio/ogg",
-                    ".opus": "audio/ogg",
-                    ".flac": "audio/flac",
-                    ".m4a": "audio/mp4",
-                    ".mp4": "audio/mp4",
-                    ".webm": "audio/webm",
-                }
-                raw_key = client.put_file(
-                    f"raw/{vid}{ext}",
-                    raw_audio_path,
-                    content_type=ct_map.get(ext, "application/octet-stream"),
-                )
-                result["raw_key"] = raw_key
-
-            npz_key = client.put_file(f"voices/{vid}.npz", npz_path, content_type="application/octet-stream")
-            result["voice_key"] = npz_key
-            result["synced"] = True
-
-            # Persist R2 keys into metadata JSON and upload it too
-            try:
-                meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                meta["r2_synced"] = True
-                meta["r2_voice_key"] = npz_key
-                if "raw_key" in result:
-                    meta["r2_raw_key"] = result["raw_key"]
-                meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-            except Exception:
-                pass
-            client.put_file(f"voices/{vid}.json", meta_path, content_type="application/json")
-        except Exception as exc:
-            result["warning"] = f"Đã lưu giọng cục bộ, nhưng lỗi tải lên R2: {exc}"
-        return result
-
-    def sync_custom_voices_from_r2(self) -> dict[str, Any]:
-        client = self.get_r2_client()
-        if not client.is_configured:
-            raise ValueError("Chưa cấu hình đầy đủ thông tin Cloudflare R2.")
-        objs = client.list_objects("voices/")
-        by_stem: dict[str, dict[str, str]] = {}
-        for item in objs:
-            key = str(item.get("key") or "")
-            fname = key.rsplit("/", 1)[-1]
-            if fname.endswith(".json"):
-                by_stem.setdefault(fname[:-5], {})["json"] = key
-            elif fname.endswith(".npz"):
-                by_stem.setdefault(fname[:-4], {})["npz"] = key
-
-        downloaded = 0
-        skipped = 0
-        for vid, pair in sorted(by_stem.items()):
-            if "json" not in pair or "npz" not in pair:
-                continue
-            npz_dst = CUSTOM_VOICES_DIR / f"{vid}.npz"
-            json_dst = CUSTOM_VOICES_DIR / f"{vid}.json"
-            if npz_dst.exists() and json_dst.exists():
-                skipped += 1
-                continue
-            npz_dst.write_bytes(client.get_bytes(pair["npz"], is_full_key=True))
-            json_dst.write_bytes(client.get_bytes(pair["json"], is_full_key=True))
-            downloaded += 1
-
-        self._load_custom_voices_from_disk()
-        return {
-            "status": "ok",
-            "downloaded": downloaded,
-            "skipped": skipped,
-            "total_custom_voices": len(self.custom_voices),
-        }
-
     # ---------- Full-Audio Reference Loader & Multi-Segment Enrollment ----------
     @staticmethod
     def _load_reference_audio_mono(ref_audio_path: str | Path) -> tuple[np.ndarray, int]:
@@ -794,7 +663,6 @@ class VieNeuProService:
         - Extracts speaker embedding across ALL active speech segments (full-file timbre centroid).
         - Analyzes prosody (nhấn nhá) across the entire recording to pick the most expressive
           <= 8s continuous reference phrase for VieNeu v3 Turbo's ref_codes prompt.
-        - Optionally persists full raw audio + voice package to Cloudflare R2.
         """
         clean_name = name.strip()
         if not clean_name:
@@ -959,17 +827,6 @@ class VieNeuProService:
         }
         meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        r2_info: dict[str, Any] = {"synced": False}
-        if bool(self.settings.get("r2_enabled", False)):
-            _report(93, 100, "Đang sao lưu file gốc & giọng Clone lên Cloudflare R2...")
-            r2_info = self._upload_voice_to_r2(
-                vid,
-                npz_path,
-                meta_path,
-                raw_audio_path=src_path,
-                raw_filename=original_filename or src_path.name,
-            )
-
         cmeta = _classify_voice_metadata(vid, clean_name, raw_desc=desc, vtype="custom")
         self.custom_voices[vid] = {
             "id": vid,
@@ -987,7 +844,6 @@ class VieNeuProService:
             "description": desc,
             "duration_sec": round(total_dur_sec, 1),
             "chunks_analyzed": n_chunks,
-            "r2": r2_info,
         }
 
     def blend_voices(self, name: str, voice_a: str, voice_b: str, weight_a: float = 0.5) -> dict[str, Any]:
@@ -1033,8 +889,6 @@ class VieNeuProService:
         }
         meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        r2_info = self._upload_voice_to_r2(vid, npz_path, meta_path)
-
         label = f"[Trộn] {clean_name} ({int(round(w * 100))}% {id_a} + {int(round((1.0 - w) * 100))}% {id_b})"
         cmeta = _classify_voice_metadata(vid, clean_name, raw_desc=desc, vtype="custom")
         self.custom_voices[vid] = {
@@ -1045,7 +899,7 @@ class VieNeuProService:
             "codes": None,
             **cmeta,
         }
-        return {"id": vid, "name": clean_name, "label": label, "description": desc, "r2": r2_info}
+        return {"id": vid, "name": clean_name, "label": label, "description": desc}
 
     def delete_custom_voice(self, voice_id: str) -> bool:
         if voice_id not in self.custom_voices:
@@ -1053,14 +907,6 @@ class VieNeuProService:
         self.custom_voices.pop(voice_id, None)
         (CUSTOM_VOICES_DIR / f"{voice_id}.npz").unlink(missing_ok=True)
         (CUSTOM_VOICES_DIR / f"{voice_id}.json").unlink(missing_ok=True)
-        if bool(self.settings.get("r2_enabled", False)):
-            client = self.get_r2_client()
-            if client.is_configured:
-                for rel in (f"voices/{voice_id}.npz", f"voices/{voice_id}.json"):
-                    try:
-                        client.delete_object(rel)
-                    except Exception:
-                        pass
         if self.default_voice == voice_id and self.preset_voices:
             self.default_voice = self.preset_voices[0]["id"]
         return True
