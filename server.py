@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hmac
 import os
 import tempfile
@@ -17,6 +18,14 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from tts_service import DEFAULT_PREVIEW_TEXT, VieNeuProService, encode_audio
+from updater import (
+    check_for_update,
+    get_local_version_info,
+    get_update_state,
+    has_github_token,
+    save_github_token,
+    start_update,
+)
 
 STATIC_DIR = Path(__file__).parent / "static"
 FAVICON_SVG = (
@@ -211,6 +220,29 @@ class DictionaryUpdateRequest(BaseModel):
     entries: dict[str, str]
 
 
+class R2ConfigRequest(BaseModel):
+    r2_enabled: bool | None = None
+    r2_account_id: str | None = None
+    r2_endpoint: str | None = None
+    r2_bucket: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+    r2_prefix: str | None = None
+
+
+class UpdateApplyRequest(BaseModel):
+    force: bool = False
+
+
+def _require_localhost(request: Request) -> None:
+    host = request.client.host if request.client else ""
+    if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        raise HTTPException(
+            status_code=403,
+            detail="Thao tác quản trị (cập nhật / cấu hình R2) chỉ được phép thực hiện từ máy cục bộ (localhost).",
+        )
+
+
 @app.get("/", include_in_schema=False)
 def index():
     return FileResponse(STATIC_DIR / "index.html")
@@ -228,8 +260,11 @@ def favicon():
 @app.get("/health")
 def health():
     svc = _require_service()
+    ver = get_local_version_info()
     return {
         "status": "ok",
+        "version": ver["version"],
+        "repo": ver["repo"],
         "model": "VieNeu-TTS v3 Turbo Pro (ONNX CPU)",
         "precision": svc.precision,
         "threads": svc.threads,
@@ -242,6 +277,7 @@ def health():
         "total_voices": len(svc.preset_voices) + len(svc.pack_voices) + len(svc.custom_voices),
         "dictionary_entries": len(svc.dictionary),
         "cache": svc.cache.stats(),
+        "r2": svc.get_r2_config_public(),
         "api_key_protected": bool(str(svc.settings.get("api_key", "")).strip()),
     }
 
@@ -319,6 +355,26 @@ def preview_voice(voice_id: str, text: str | None = None):
     )
 
 
+async def _save_upload_stream(upload: UploadFile) -> tuple[str, int]:
+    suffix = Path(upload.filename or "ref.wav").suffix or ".wav"
+    total_bytes = 0
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp_path = tmp.name
+        while True:
+            chunk = await upload.read(1024 * 1024)
+            if not chunk:
+                break
+            tmp.write(chunk)
+            total_bytes += len(chunk)
+    if total_bytes == 0:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+        raise HTTPException(status_code=400, detail="File ghi âm mẫu trống.")
+    return tmp_path, total_bytes
+
+
 @app.post("/v1/voices/custom")
 async def create_custom_voice(
     name: str = Form(...),
@@ -328,15 +384,15 @@ async def create_custom_voice(
 ):
     _check_api_key(authorization, x_api_key)
     svc = _require_service()
-    data = await ref_audio.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="File ghi âm mẫu trống.")
-    suffix = Path(ref_audio.filename or "ref.wav").suffix or ".wav"
-    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-        tmp.write(data)
-        tmp_path = tmp.name
+    tmp_path, _sz = await _save_upload_stream(ref_audio)
+    orig_name = ref_audio.filename or "ref.wav"
     try:
-        info = svc.enroll_custom_voice(name, tmp_path)
+        info = await asyncio.to_thread(
+            svc.enroll_custom_voice,
+            name,
+            tmp_path,
+            original_filename=orig_name,
+        )
         return {"status": "ok", "voice": info}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -347,6 +403,160 @@ async def create_custom_voice(
             os.remove(tmp_path)
         except OSError:
             pass
+
+
+@app.post("/v1/voices/custom/job")
+async def start_custom_voice_job(
+    name: str = Form(...),
+    ref_audio: UploadFile = File(...),
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    """Progress-tracked voice cloning job — supports >1 minute audio files with zero timeout."""
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    if not name.strip():
+        raise HTTPException(status_code=400, detail="Tên giọng clone không được để trống.")
+    tmp_path, total_bytes = await _save_upload_stream(ref_audio)
+    orig_name = ref_audio.filename or "ref.wav"
+
+    job = _create_job("clone", "voice", orig_name)
+    job["message"] = f"Đã tải lên {total_bytes / (1024 * 1024):.1f} MB — đang chuẩn bị phân tích..."
+
+    def _run_clone() -> None:
+        def on_progress(cur: int, tot: int, msg: str) -> None:
+            job["current"] = cur
+            job["total"] = max(tot, 1)
+            job["percent"] = int(round((cur / max(tot, 1)) * 100))
+            job["message"] = msg
+
+        try:
+            info = svc.enroll_custom_voice(
+                name,
+                tmp_path,
+                original_filename=orig_name,
+                progress_cb=on_progress,
+                cancel_event=job["cancel_event"],
+            )
+            job["meta"] = {"voice": info}
+            job["percent"] = 100
+            job["status"] = "done"
+            job["message"] = "Hoàn tất lưu giọng Clone!"
+        except InterruptedError:
+            job["status"] = "cancelled"
+            job["message"] = "Đã hủy tác vụ clone giọng."
+        except Exception as exc:
+            job["status"] = "error"
+            job["error"] = str(exc)
+            job["message"] = f"Lỗi: {exc}"
+        finally:
+            job["elapsed_sec"] = round(time.perf_counter() - job["started_at"], 2)
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+
+    threading.Thread(target=_run_clone, daemon=True).start()
+    return _job_public(job)
+
+
+# ---------- Cloudflare R2 Voice Storage Endpoints ----------
+@app.get("/v1/r2/config")
+def get_r2_config():
+    svc = _require_service()
+    return svc.get_r2_config_public()
+
+
+@app.post("/v1/r2/config")
+def set_r2_config(
+    req: R2ConfigRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _require_localhost(request)
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    return svc.update_r2_config(req.model_dump())
+
+
+@app.post("/v1/r2/test")
+def test_r2(
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _require_localhost(request)
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    try:
+        return svc.test_r2_connection()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/v1/r2/sync")
+def sync_r2(
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _require_localhost(request)
+    _check_api_key(authorization, x_api_key)
+    svc = _require_service()
+    try:
+        return svc.sync_custom_voices_from_r2()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# ---------- In-App Auto-Update Endpoints (GitHub Releases) ----------
+@app.get("/v1/update/check")
+def api_check_update():
+    try:
+        return check_for_update()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.get("/v1/update/status")
+def api_update_status():
+    return {
+        **get_update_state(),
+        "local": get_local_version_info(),
+        "has_github_token": has_github_token(),
+    }
+
+
+class UpdateTokenRequest(BaseModel):
+    github_token: str = ""
+
+
+@app.post("/v1/update/token")
+def api_set_update_token(
+    req: UpdateTokenRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _require_localhost(request)
+    _check_api_key(authorization, x_api_key)
+    saved = save_github_token(req.github_token)
+    if service is not None:
+        service.settings["github_token"] = req.github_token.strip()
+    return {"status": "ok", "has_github_token": saved}
+
+
+@app.post("/v1/update/apply")
+def api_apply_update(
+    req: UpdateApplyRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _require_localhost(request)
+    _check_api_key(authorization, x_api_key)
+    return start_update(force=req.force)
 
 
 @app.post("/v1/voices/blend")

@@ -18,6 +18,8 @@ custom_voices/*.json
 
 # Generated outputs & archives
 outputs/
+_backup_update/
+*.pending
 *.zip
 *.wav
 *.mp3

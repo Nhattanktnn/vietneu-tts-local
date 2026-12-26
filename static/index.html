@@ -763,6 +763,81 @@
       }
       .vr-col-g, .vr-col-r, .vr-col-t { display: none; }
     }
+    .update-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .update-btn.has-update {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .update-btn.has-update:hover {
+      opacity: 0.92;
+    }
+    .update-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: none;
+    }
+    .update-btn.has-update .update-dot {
+      display: inline-block;
+      background: #fef08a;
+      box-shadow: 0 0 0 3px rgba(254, 240, 138, 0.28);
+    }
+    .update-modal-box {
+      max-width: 560px;
+    }
+    .release-notes {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      max-height: 240px;
+      overflow-y: auto;
+      color: var(--text);
+    }
+    .r2-box {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      padding: 12px 14px;
+    }
+    .r2-box summary {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 0.88rem;
+      list-style: none;
+      user-select: none;
+    }
+    .r2-box summary::-webkit-details-marker { display: none; }
+    .r2-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .file-meta-bar {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: none;
+    }
+    .file-meta-bar.show { display: block; }
   </style>
 </head>
 <body>
@@ -776,6 +851,10 @@
         </div>
       </div>
       <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm update-btn" id="updateBtn" title="Kiểm tra &amp; cập nhật phiên bản mới từ GitHub">
+          <span class="update-dot"></span>
+          <span id="updateBtnLabel">Cập nhật</span>
+        </button>
         <a class="top-link" href="/docs" target="_blank">API Docs</a>
         <a class="top-link" href="/v1/voices" target="_blank">Voices JSON</a>
         <a class="top-link" href="/health" target="_blank">Health</a>
@@ -1110,9 +1189,10 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
       <div class="card">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Lưu giọng Clone cố định</h2>
-            <p class="hint">Tải file ghi âm 3–10 giây hoặc thu trực tiếp từ Micro — lưu 1 lần để dùng mãi mãi cho cả Streaming</p>
+            <h2 class="section-title">Lưu giọng Clone cố định (Hỗ trợ file dài &gt; 1 phút)</h2>
+            <p class="hint">Tải file ghi âm mọi độ dài (WAV / MP3 / M4A / OGG / FLAC / WebM / MP4) hoặc thu từ Micro — phân tích toàn bộ file để giữ âm sắc &amp; nhấn nhá tự nhiên</p>
           </div>
+          <span class="pill" id="r2Badge">R2: Chưa bật</span>
         </div>
 
         <div class="grid-2">
@@ -1121,14 +1201,19 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
             <input id="cloneName" type="text" placeholder="Ví dụ: Giọng của tôi, MC Nam..." />
           </div>
           <div>
-            <label class="field-label" for="cloneFile">Chọn file ghi âm mẫu (WAV / MP3 / OGG)</label>
-            <input id="cloneFile" class="file-input" type="file" accept="audio/*" />
+            <label class="field-label" for="cloneFile">Chọn file ghi âm mẫu (hỗ trợ mọi độ dài &amp; định dạng)</label>
+            <input id="cloneFile" class="file-input" type="file" accept="audio/*,video/mp4,video/webm,.m4a,.aac,.flac,.ogg,.opus,.wav,.mp3" />
           </div>
+        </div>
+
+        <div class="file-meta-bar" id="cloneFileMeta">
+          <div id="cloneFileInfo"></div>
+          <audio id="cloneFilePreview" controls style="display:none;margin-top:8px;width:100%"></audio>
         </div>
 
         <div class="mic-card">
           <div class="section-head" style="margin-bottom:4px">
-            <span style="font-size:0.86rem;font-weight:600">Hoặc thu âm trực tiếp từ Micro (khuyên 5–8 giây trong phòng yên tĩnh)</span>
+            <span style="font-size:0.86rem;font-weight:600">Hoặc thu âm trực tiếp từ Micro (phòng yên tĩnh)</span>
             <span id="micTimer" style="font-family:var(--font-mono);font-size:0.84rem;color:var(--text-muted)">00:00</span>
           </div>
           <div class="mic-row">
@@ -1143,8 +1228,66 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
 
         <div class="actions">
           <button id="saveCloneBtn" class="btn btn-primary">Lưu giọng Clone</button>
+          <button id="cancelCloneBtn" class="btn btn-danger btn-sm" style="display:none">Hủy</button>
           <span class="status" id="cloneStatus"></span>
         </div>
+
+        <div class="progress-wrap" id="cloneProgressWrap" style="margin-top:12px">
+          <div class="progress-bar"><div class="progress-fill" id="cloneProgressFill"></div></div>
+          <div class="progress-meta">
+            <span id="cloneProgressMsg">Đang chuẩn bị...</span>
+            <span id="cloneProgressPct">0%</span>
+          </div>
+        </div>
+
+        <!-- CLOUDFLARE R2 STORAGE & SYNC -->
+        <details class="r2-box" id="r2Details">
+          <summary>
+            <span>Lưu trữ &amp; Đồng bộ giọng Clone lên Cloudflare R2</span>
+            <span class="hint" id="r2SummaryHint">Nhấn để cấu hình / đồng bộ</span>
+          </summary>
+          <div class="r2-body">
+            <p class="hint" style="margin-bottom:10px">
+              Tự động sao lưu toàn bộ file âm thanh gốc (&gt; 1 phút) và dữ liệu giọng Clone lên Cloudflare R2, giúp giữ nguyên giọng khi đổi máy hoặc cài lại.
+            </p>
+            <div style="margin-bottom:10px">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:600;cursor:pointer">
+                <input type="checkbox" id="r2Enabled" />
+                Bật tự động lưu lên Cloudflare R2 khi Clone / Trộn giọng
+              </label>
+            </div>
+            <div class="grid-3">
+              <div>
+                <label class="field-label" for="r2AccountId">Cloudflare Account ID</label>
+                <input id="r2AccountId" type="text" placeholder="Ví dụ: 1314863bb77..." />
+              </div>
+              <div>
+                <label class="field-label" for="r2Bucket">Tên Bucket R2</label>
+                <input id="r2Bucket" type="text" placeholder="Ví dụ: ai-training-studio-assets" />
+              </div>
+              <div>
+                <label class="field-label" for="r2Prefix">Thư mục lưu (Prefix)</label>
+                <input id="r2Prefix" type="text" placeholder="vietneu-voices" value="vietneu-voices" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:10px">
+              <div>
+                <label class="field-label" for="r2AccessKey">R2 Access Key ID</label>
+                <input id="r2AccessKey" type="text" placeholder="Access Key ID của R2 API Token" />
+              </div>
+              <div>
+                <label class="field-label" for="r2SecretKey">R2 Secret Access Key</label>
+                <input id="r2SecretKey" type="password" placeholder="Secret Access Key (để trống nếu giữ khóa cũ)" />
+              </div>
+            </div>
+            <div class="actions" style="margin-top:12px">
+              <button id="saveR2Btn" class="btn btn-primary btn-sm">Lưu cấu hình R2</button>
+              <button id="testR2Btn" class="btn btn-secondary btn-sm">Kiểm tra kết nối</button>
+              <button id="syncR2Btn" class="btn btn-ghost btn-sm">Đồng bộ giọng từ R2 về máy</button>
+              <span class="status" id="r2Status"></span>
+            </div>
+          </div>
+        </details>
 
         <div id="customVoicesList" style="margin-top:18px"></div>
       </div>
@@ -1278,6 +1421,57 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       </div>
 
       <div class="modal-body" id="vpList"></div>
+    </div>
+  </div>
+
+  <!-- UPDATE MODAL -->
+  <div class="modal-backdrop" id="updateModal" role="dialog" aria-modal="true">
+    <div class="modal update-modal-box">
+      <div class="modal-head">
+        <div>
+          <h3>Cập nhật VieNeu-TTS Pro</h3>
+          <div class="hint" id="updSubTitle">Kiểm tra bản phát hành mới nhất trên GitHub</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="closeUpdateModal">Đóng</button>
+      </div>
+      <div class="modal-body" style="padding:18px;display:flex;flex-direction:column;gap:12px">
+        <div class="metrics" id="updVersionBar" style="margin-top:0">
+          <span>Hiện tại: <strong id="updCurVer">...</strong></span>
+          <span>Mới nhất: <strong id="updLatestVer">...</strong></span>
+        </div>
+        <div id="updReleaseNotesWrap" style="display:none">
+          <label class="field-label" id="updReleaseTitle">Nội dung cập nhật</label>
+          <div class="release-notes" id="updReleaseNotes"></div>
+        </div>
+        <p class="hint" style="margin:0">
+          Trình cập nhật sẽ tự động tải gói mới, sao lưu bản cũ và <strong>giữ nguyên 100% giọng Clone, từ điển, cấu hình R2, cài đặt &amp; model ONNX</strong>. Sau khi xong phần mềm sẽ tự khởi động lại.
+        </p>
+        <div class="progress-wrap" id="updProgressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="updProgressFill"></div></div>
+          <div class="progress-meta">
+            <span id="updProgressMsg">Đang chuẩn bị...</span>
+            <span id="updProgressPct">0%</span>
+          </div>
+        </div>
+        <div class="actions" style="margin-top:4px">
+          <button id="applyUpdateBtn" class="btn btn-primary" disabled>Cập nhật ngay</button>
+          <button id="recheckUpdateBtn" class="btn btn-secondary btn-sm">Kiểm tra lại</button>
+          <a id="updGithubLink" class="btn btn-ghost btn-sm" href="https://github.com/Nhattanktnn/vietneu-tts-local/releases" target="_blank">Xem trên GitHub</a>
+        </div>
+        <span class="status" id="updStatus"></span>
+        <details class="r2-box" id="updTokenBox" style="margin-top:4px">
+          <summary>
+            <span>GitHub Token (chỉ cần nếu kho GitHub đang để Riêng tư / Private)</span>
+            <span class="hint" id="updTokenHint">Tùy chọn</span>
+          </summary>
+          <div class="r2-body">
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="updGithubToken" type="password" placeholder="ghp_... hoặc github_pat_... (quyền Contents: Read)" style="flex:1" />
+              <button id="saveUpdTokenBtn" class="btn btn-secondary btn-sm">Lưu &amp; Kiểm tra</button>
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
   </div>
 
@@ -1848,8 +2042,15 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       const totalVoices = h.total_voices || allVoicesCache.length;
       document.getElementById("voiceCountLabel").textContent = totalVoices;
       precisionSelect.value = h.precision || "int8";
+      const appVer = h.version ? `v${h.version}` : "";
       engineBadge.textContent = `${(h.precision || "int8").toUpperCase()} · ${h.threads} luồng · ${totalVoices} giọng`;
+      if (appVer && !document.getElementById("updateBtn").classList.contains("has-update")) {
+        document.getElementById("updateBtnLabel").textContent = `${appVer} · Cập nhật`;
+      }
       cacheStats.textContent = `Disk Cache: ${h.cache.entries} câu (${h.cache.size_mb} / ${h.cache.max_mb} MB)`;
+      if (h.r2 && typeof applyR2ConfigUI === "function") {
+        applyR2ConfigUI(h.r2, !keepSelected);
+      }
 
       const customs = vData.voices.filter(v => v.type === "custom");
       const listEl = document.getElementById("customVoicesList");
@@ -1858,7 +2059,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       } else {
         listEl.innerHTML = `<label class="field-label">Giọng Clone đã lưu (${customs.length})</label>` + customs.map(c => `
           <div class="list-row">
-            <span><strong>${c.name || c.label}</strong> <code>${c.id}</code></span>
+            <span><strong>${c.name || c.label}</strong> <code>${c.id}</code>${c.description ? ` <span class="hint">· ${c.description}</span>` : ""}</span>
             <button class="btn btn-danger btn-sm" onclick="deleteCustomVoice('${c.id}')">Xóa</button>
           </div>
         `).join("");
@@ -2459,10 +2660,12 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         recStartAt = Date.now();
         startRecBtn.disabled = true;
         stopRecBtn.disabled = false;
-        micStatus.textContent = "Đang thu âm... hãy đọc tự nhiên 5–8 giây rồi bấm Dừng thu";
+        micStatus.textContent = "Đang thu âm... hãy đọc tự nhiên rồi bấm Dừng thu";
         recTimerId = setInterval(() => {
-          const s = Math.floor((Date.now() - recStartAt) / 1000);
-          micTimer.textContent = `00:${String(s).padStart(2, "0")}`;
+          const totalS = Math.floor((Date.now() - recStartAt) / 1000);
+          const mm = String(Math.floor(totalS / 60)).padStart(2, "0");
+          const ss = String(totalS % 60).padStart(2, "0");
+          micTimer.textContent = `${mm}:${ss}`;
         }, 250);
       } catch (err) {
         micStatus.textContent = "Không truy cập được Micro: " + err.message;
@@ -2510,7 +2713,8 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
         document.getElementById("blendName").value = "";
-        st.textContent = `Đã lưu giọng "${data.voice.name}" — chọn ngay ở tab Đọc văn bản!`;
+        const r2Tag = data.voice && data.voice.r2 && data.voice.r2.synced ? " · đã lưu R2" : "";
+        st.textContent = `Đã lưu giọng "${data.voice.name}"${r2Tag} — chọn ngay ở tab Đọc văn bản!`;
         st.className = "status ok";
         await refreshHealthAndVoices(false);
         voiceSelect.value = data.voice.id;
@@ -2523,14 +2727,139 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       }
     });
 
+    // ---------- Full-Audio Clone Upload (> 1 min, All Formats, Live Progress) ----------
+    const cloneFileInp = document.getElementById("cloneFile");
+    const cloneFileMeta = document.getElementById("cloneFileMeta");
+    const cloneFileInfo = document.getElementById("cloneFileInfo");
+    const cloneFilePreview = document.getElementById("cloneFilePreview");
+    const cloneProgressWrap = document.getElementById("cloneProgressWrap");
+    const cloneProgressFill = document.getElementById("cloneProgressFill");
+    const cloneProgressMsg = document.getElementById("cloneProgressMsg");
+    const cloneProgressPct = document.getElementById("cloneProgressPct");
+    const cancelCloneBtn = document.getElementById("cancelCloneBtn");
+    let clonePreviewUrl = null;
+    let activeCloneJobId = null;
+    let activeCloneXhr = null;
+
+    function fmtDurationMMSS(sec) {
+      if (!isFinite(sec) || sec <= 0) return "--:--";
+      const s = Math.round(sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    cloneFileInp.addEventListener("change", () => {
+      if (clonePreviewUrl) { URL.revokeObjectURL(clonePreviewUrl); clonePreviewUrl = null; }
+      const f = cloneFileInp.files && cloneFileInp.files[0];
+      if (!f) {
+        cloneFileMeta.classList.remove("show");
+        cloneFilePreview.style.display = "none";
+        return;
+      }
+      const mb = (f.size / (1024 * 1024)).toFixed(2);
+      cloneFileInfo.textContent = `File đã chọn: ${f.name} (${mb} MB) — đang đọc thời lượng...`;
+      cloneFileMeta.classList.add("show");
+      clonePreviewUrl = URL.createObjectURL(f);
+      cloneFilePreview.src = clonePreviewUrl;
+      cloneFilePreview.style.display = "block";
+      cloneFilePreview.onloadedmetadata = () => {
+        const dur = cloneFilePreview.duration;
+        cloneFileInfo.textContent = `File: ${f.name} · ${mb} MB · Thời lượng: ${fmtDurationMMSS(dur)} — sẽ phân tích toàn bộ để giữ âm sắc & nhấn nhá`;
+      };
+    });
+
+    // Convert formats unsupported by libsndfile (m4a, aac, mp4, webm, wma) to full-length mono WAV in browser
+    async function maybeConvertFullAudioToWav(blob, filename, onProgress) {
+      const ext = (filename.split(".").pop() || "").toLowerCase();
+      const nativeExts = new Set(["wav", "flac", "ogg", "mp3"]);
+      if (nativeExts.has(ext)) {
+        return { blob, filename };
+      }
+      onProgress(6, `Đang chuyển đổi toàn bộ file .${ext} sang WAV chuẩn (giữ nguyên 100% thời lượng)...`);
+      const arrBuf = await blob.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const decodeCtx = new AudioCtx();
+      try {
+        const audioBuf = await decodeCtx.decodeAudioData(arrBuf.slice(0));
+        const targetSr = Math.min(audioBuf.sampleRate, 24000);
+        const outLen = Math.max(1, Math.ceil(audioBuf.duration * targetSr));
+        const offCtx = new OfflineAudioContext(1, outLen, targetSr);
+        const src = offCtx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(offCtx.destination);
+        src.start(0);
+        const rendered = await offCtx.startRendering();
+        const ch = rendered.getChannelData(0);
+        const i16 = new Int16Array(ch.length);
+        for (let i = 0; i < ch.length; i++) {
+          const s = Math.max(-1, Math.min(1, ch[i]));
+          i16[i] = s < 0 ? s * 32768 : s * 32767;
+        }
+        const wavBlob = encodeWavFromInt16Chunks([i16], targetSr);
+        const baseName = filename.replace(/\.[^.]+$/, "") || "clone_audio";
+        return { blob: wavBlob, filename: `${baseName}.wav` };
+      } finally {
+        try { await decodeCtx.close(); } catch {}
+      }
+    }
+
+    function uploadCloneFormWithProgress(formData, onUploadPct) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        activeCloneXhr = xhr;
+        xhr.open("POST", "/v1/voices/custom/job", true);
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && ev.total > 0) {
+            onUploadPct(Math.round((ev.loaded / ev.total) * 100), ev.loaded, ev.total);
+          }
+        };
+        xhr.onload = () => {
+          activeCloneXhr = null;
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              resolve(JSON.parse(xhr.responseText));
+            } catch (e) {
+              reject(new Error("Phản hồi server không hợp lệ."));
+            }
+          } else {
+            let msg = xhr.responseText || `HTTP ${xhr.status}`;
+            try {
+              const j = JSON.parse(xhr.responseText);
+              if (j.detail) msg = j.detail;
+            } catch {}
+            reject(new Error(msg));
+          }
+        };
+        xhr.onerror = () => {
+          activeCloneXhr = null;
+          reject(new Error("Mất kết nối khi tải file lên server."));
+        };
+        xhr.onabort = () => {
+          activeCloneXhr = null;
+          reject(new Error("Đã hủy tải lên."));
+        };
+        xhr.send(formData);
+      });
+    }
+
+    cancelCloneBtn.addEventListener("click", () => {
+      if (activeCloneXhr) {
+        activeCloneXhr.abort();
+        activeCloneXhr = null;
+      }
+      if (activeCloneJobId) {
+        fetch(`/v1/jobs/${activeCloneJobId}/cancel`, { method: "POST" }).catch(() => {});
+      }
+    });
+
     document.getElementById("saveCloneBtn").addEventListener("click", async () => {
       const name = document.getElementById("cloneName").value.trim();
-      const fileInp = document.getElementById("cloneFile");
       const st = document.getElementById("cloneStatus");
-      const audioBlob = (fileInp.files && fileInp.files.length > 0) ? fileInp.files[0] : recordedWavBlob;
-      const filename = (fileInp.files && fileInp.files.length > 0) ? fileInp.files[0].name : "mic_recording.wav";
+      const rawBlob = (cloneFileInp.files && cloneFileInp.files.length > 0) ? cloneFileInp.files[0] : recordedWavBlob;
+      const rawFilename = (cloneFileInp.files && cloneFileInp.files.length > 0) ? cloneFileInp.files[0].name : "mic_recording.wav";
 
-      if (!name || !audioBlob) {
+      if (!name || !rawBlob) {
         st.textContent = "Nhập tên giọng và chọn file ghi âm (hoặc thu từ Micro).";
         st.className = "status err";
         return;
@@ -2538,36 +2867,382 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
 
       const btn = document.getElementById("saveCloneBtn");
       btn.disabled = true;
-      st.textContent = "Đang tách đặc trưng giọng nói (~2–3 giây)...";
+      cancelCloneBtn.style.display = "inline-flex";
+      cloneProgressWrap.classList.add("show");
+      cloneProgressFill.style.width = "2%";
+      cloneProgressPct.textContent = "2%";
+      cloneProgressMsg.textContent = "Đang chuẩn bị file âm thanh...";
+      st.textContent = "Đang xử lý toàn bộ file giọng mẫu...";
       st.className = "status";
+
       try {
+        const prepared = await maybeConvertFullAudioToWav(rawBlob, rawFilename, (pct, msg) => {
+          cloneProgressFill.style.width = `${pct}%`;
+          cloneProgressPct.textContent = `${pct}%`;
+          cloneProgressMsg.textContent = msg;
+        });
+
         const form = new FormData();
         form.append("name", name);
-        form.append("ref_audio", audioBlob, filename);
-        const res = await fetch("/v1/voices/custom", { method: "POST", body: form });
-        if (!res.ok) throw new Error(await res.text());
-        const data = await res.json();
+        form.append("ref_audio", prepared.blob, prepared.filename);
+
+        let job = await uploadCloneFormWithProgress(form, (upPct, loaded, total) => {
+          const uiPct = 8 + Math.round(upPct * 0.22); // 8% -> 30%
+          cloneProgressFill.style.width = `${uiPct}%`;
+          cloneProgressPct.textContent = `${uiPct}%`;
+          cloneProgressMsg.textContent = `Đang tải file lên server (${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB)...`;
+        });
+
+        activeCloneJobId = job.id;
+        while (job.status === "running") {
+          await new Promise(r => setTimeout(r, 400));
+          const poll = await fetch(`/v1/jobs/${job.id}`);
+          if (!poll.ok) throw new Error("Mất kết nối theo dõi tiến trình clone.");
+          job = await poll.json();
+          const uiPct = 30 + Math.round((job.percent || 0) * 0.70); // 30% -> 100%
+          cloneProgressFill.style.width = `${uiPct}%`;
+          cloneProgressPct.textContent = `${uiPct}%`;
+          cloneProgressMsg.textContent = job.message || "Đang phân tích giọng nói...";
+        }
+
+        if (job.status === "cancelled") {
+          st.textContent = "Đã hủy tác vụ clone giọng.";
+          st.className = "status";
+          return;
+        }
+        if (job.status === "error") {
+          throw new Error(job.error || "Lỗi xử lý giọng clone.");
+        }
+
+        const voice = (job.meta && job.meta.voice) || {};
+        cloneProgressFill.style.width = "100%";
+        cloneProgressPct.textContent = "100%";
+        cloneProgressMsg.textContent = "Hoàn tất!";
+
         document.getElementById("cloneName").value = "";
-        fileInp.value = "";
+        cloneFileInp.value = "";
+        cloneFileMeta.classList.remove("show");
+        cloneFilePreview.style.display = "none";
         recordedWavBlob = null;
-        st.textContent = `Đã lưu giọng "${data.voice.name}" — có thể chọn ngay ở tab Đọc văn bản!`;
+
+        let extra = voice.duration_sec ? ` (phân tích toàn bộ ${fmtDurationMMSS(voice.duration_sec)} · ${voice.chunks_analyzed || 1} đoạn)` : "";
+        if (voice.r2 && voice.r2.synced) extra += " · đã lưu Cloudflare R2";
+        if (voice.r2 && voice.r2.warning) extra += ` · Cảnh báo R2: ${voice.r2.warning}`;
+        st.textContent = `Đã lưu giọng "${voice.name || name}"${extra} — chọn ngay ở tab Đọc văn bản!`;
         st.className = "status ok";
         await refreshHealthAndVoices(false);
-        voiceSelect.value = data.voice.id;
-        updateStudioVoiceBar();
+        if (voice.id) {
+          voiceSelect.value = voice.id;
+          updateStudioVoiceBar();
+        }
       } catch (err) {
         st.textContent = "Lỗi: " + err.message;
+        st.className = "status err";
+      } finally {
+        activeCloneJobId = null;
+        activeCloneXhr = null;
+        btn.disabled = false;
+        cancelCloneBtn.style.display = "none";
+      }
+    });
+
+    // ---------- Cloudflare R2 Storage & Sync Controls ----------
+    let r2FieldsHydrated = false;
+    function applyR2ConfigUI(r2, forceFill = false) {
+      const badge = document.getElementById("r2Badge");
+      const hint = document.getElementById("r2SummaryHint");
+      if (r2.enabled && r2.configured) {
+        badge.textContent = `R2: ${r2.bucket}`;
+        hint.textContent = `Đang bật (${r2.bucket}/${r2.prefix})`;
+      } else if (r2.enabled) {
+        badge.textContent = "R2: Thiếu khóa";
+        hint.textContent = "Đã bật nhưng chưa đủ thông tin";
+      } else {
+        badge.textContent = "R2: Chưa bật";
+        hint.textContent = r2.configured ? `Đã cấu hình (${r2.bucket}) · Đang tắt` : "Nhấn để cấu hình / đồng bộ";
+      }
+      if (!r2FieldsHydrated || forceFill) {
+        document.getElementById("r2Enabled").checked = Boolean(r2.enabled);
+        document.getElementById("r2AccountId").value = r2.account_id || "";
+        document.getElementById("r2Bucket").value = r2.bucket || "";
+        document.getElementById("r2Prefix").value = r2.prefix || "vietneu-voices";
+        document.getElementById("r2AccessKey").value = r2.access_key_id || "";
+        document.getElementById("r2SecretKey").placeholder = r2.has_secret_key
+          ? "•••••••• (đã lưu — để trống nếu giữ nguyên)"
+          : "Secret Access Key của R2 API Token";
+        r2FieldsHydrated = true;
+      }
+    }
+
+    async function saveR2SettingsFromUI() {
+      const payload = {
+        r2_enabled: document.getElementById("r2Enabled").checked,
+        r2_account_id: document.getElementById("r2AccountId").value.trim(),
+        r2_bucket: document.getElementById("r2Bucket").value.trim(),
+        r2_prefix: document.getElementById("r2Prefix").value.trim() || "vietneu-voices",
+        r2_access_key_id: document.getElementById("r2AccessKey").value.trim(),
+      };
+      const secretVal = document.getElementById("r2SecretKey").value.trim();
+      if (secretVal) payload.r2_secret_access_key = secretVal;
+      const res = await fetch("/v1/r2/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const updated = await res.json();
+      document.getElementById("r2SecretKey").value = "";
+      applyR2ConfigUI(updated, true);
+      return updated;
+    }
+
+    document.getElementById("saveR2Btn").addEventListener("click", async () => {
+      const st = document.getElementById("r2Status");
+      st.textContent = "Đang lưu cấu hình R2...";
+      st.className = "status";
+      try {
+        await saveR2SettingsFromUI();
+        st.textContent = "Đã lưu cấu hình Cloudflare R2 vào settings.json!";
+        st.className = "status ok";
+      } catch (err) {
+        st.textContent = "Lỗi: " + err.message;
+        st.className = "status err";
+      }
+    });
+
+    document.getElementById("testR2Btn").addEventListener("click", async () => {
+      const st = document.getElementById("r2Status");
+      st.textContent = "Đang lưu & kiểm tra kết nối R2...";
+      st.className = "status";
+      try {
+        await saveR2SettingsFromUI();
+        const res = await fetch("/v1/r2/test", { method: "POST" });
+        if (!res.ok) throw new Error(await res.text());
+        const d = await res.json();
+        st.textContent = `Kết nối thành công tới bucket "${d.bucket}"!`;
+        st.className = "status ok";
+      } catch (err) {
+        st.textContent = "Lỗi kết nối R2: " + err.message;
+        st.className = "status err";
+      }
+    });
+
+    document.getElementById("syncR2Btn").addEventListener("click", async () => {
+      const st = document.getElementById("r2Status");
+      const btn = document.getElementById("syncR2Btn");
+      btn.disabled = true;
+      st.textContent = "Đang tải danh sách giọng Clone từ R2...";
+      st.className = "status";
+      try {
+        const res = await fetch("/v1/r2/sync", { method: "POST" });
+        if (!res.ok) throw new Error(await res.text());
+        const d = await res.json();
+        st.textContent = `Đồng bộ xong: tải mới ${d.downloaded} giọng, giữ sẵn ${d.skipped} giọng.`;
+        st.className = "status ok";
+        await refreshHealthAndVoices(true);
+      } catch (err) {
+        st.textContent = "Lỗi đồng bộ R2: " + err.message;
         st.className = "status err";
       } finally {
         btn.disabled = false;
       }
     });
 
-    // Initial load
-    Promise.all([refreshHealthAndVoices(false), refreshDictionary()]).catch(() => {
-      statusText.textContent = "Không kết nối được tới server.";
-      statusText.className = "status err";
+    // ---------- 1-Click Auto-Update Modal (GitHub Releases) ----------
+    const updateBtn = document.getElementById("updateBtn");
+    const updateBtnLabel = document.getElementById("updateBtnLabel");
+    const updateModal = document.getElementById("updateModal");
+    const closeUpdateModal = document.getElementById("closeUpdateModal");
+    const applyUpdateBtn = document.getElementById("applyUpdateBtn");
+    const recheckUpdateBtn = document.getElementById("recheckUpdateBtn");
+    const updCurVer = document.getElementById("updCurVer");
+    const updLatestVer = document.getElementById("updLatestVer");
+    const updSubTitle = document.getElementById("updSubTitle");
+    const updReleaseNotesWrap = document.getElementById("updReleaseNotesWrap");
+    const updReleaseTitle = document.getElementById("updReleaseTitle");
+    const updReleaseNotes = document.getElementById("updReleaseNotes");
+    const updGithubLink = document.getElementById("updGithubLink");
+    const updProgressWrap = document.getElementById("updProgressWrap");
+    const updProgressFill = document.getElementById("updProgressFill");
+    const updProgressMsg = document.getElementById("updProgressMsg");
+    const updProgressPct = document.getElementById("updProgressPct");
+    const updStatus = document.getElementById("updStatus");
+    let lastUpdateCheck = null;
+
+    async function checkUpdates(silent = false) {
+      if (!silent) {
+        updStatus.textContent = "Đang kiểm tra bản phát hành mới trên GitHub...";
+        updStatus.className = "status";
+        recheckUpdateBtn.disabled = true;
+      }
+      try {
+        const res = await fetch("/v1/update/check");
+        if (!res.ok) throw new Error(await res.text());
+        const info = await res.json();
+        lastUpdateCheck = info;
+
+        updCurVer.textContent = `v${info.current_version}`;
+        updLatestVer.textContent = `v${info.latest_version}`;
+        updGithubLink.href = info.release_url || "https://github.com/Nhattanktnn/vietneu-tts-local/releases";
+
+        if (info.release_notes) {
+          updReleaseTitle.textContent = info.release_name || `Phiên bản v${info.latest_version}`;
+          updReleaseNotes.textContent = info.release_notes;
+          updReleaseNotesWrap.style.display = "block";
+        } else {
+          updReleaseNotesWrap.style.display = "none";
+        }
+
+        if (info.has_update) {
+          updateBtn.classList.add("has-update");
+          updateBtnLabel.textContent = `Cập nhật v${info.latest_version}`;
+          updSubTitle.textContent = `Có phiên bản mới v${info.latest_version} sẵn sàng cài đặt`;
+          applyUpdateBtn.disabled = false;
+          applyUpdateBtn.textContent = `Cập nhật lên v${info.latest_version}`;
+          if (!silent) {
+            updStatus.textContent = `Đã phát hiện bản mới v${info.latest_version}. Nhấn "Cập nhật" để tự động tải và cài đặt!`;
+            updStatus.className = "status ok";
+          }
+        } else {
+          updateBtn.classList.remove("has-update");
+          updateBtnLabel.textContent = `v${info.current_version} · Cập nhật`;
+          updSubTitle.textContent = "Bạn đang dùng phiên bản mới nhất";
+          applyUpdateBtn.disabled = true;
+          applyUpdateBtn.textContent = "Đang ở bản mới nhất";
+          if (!silent) {
+            updStatus.textContent = `Phần mềm đang ở phiên bản mới nhất (v${info.current_version}).`;
+            updStatus.className = "status ok";
+          }
+        }
+      } catch (err) {
+        if (!silent) {
+          updStatus.textContent = "Không kiểm tra được cập nhật: " + err.message;
+          updStatus.className = "status err";
+          if (String(err.message || "").includes("404") || String(err.message || "").includes("Private")) {
+            document.getElementById("updTokenBox").open = true;
+          }
+        }
+      } finally {
+        if (!silent) recheckUpdateBtn.disabled = false;
+      }
+    }
+
+    document.getElementById("saveUpdTokenBtn").addEventListener("click", async () => {
+      const tok = document.getElementById("updGithubToken").value.trim();
+      updStatus.textContent = "Đang lưu GitHub Token...";
+      updStatus.className = "status";
+      try {
+        const res = await fetch("/v1/update/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ github_token: tok })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        document.getElementById("updGithubToken").value = "";
+        document.getElementById("updTokenHint").textContent = tok ? "Đã lưu Token" : "Chưa cài Token";
+        await checkUpdates(false);
+      } catch (err) {
+        updStatus.textContent = "Lỗi lưu Token: " + err.message;
+        updStatus.className = "status err";
+      }
     });
+
+    function openUpdateModal() {
+      updateModal.classList.add("show");
+      checkUpdates(false);
+    }
+    updateBtn.addEventListener("click", openUpdateModal);
+    closeUpdateModal.addEventListener("click", () => updateModal.classList.remove("show"));
+    updateModal.addEventListener("click", (e) => {
+      if (e.target === updateModal) updateModal.classList.remove("show");
+    });
+    recheckUpdateBtn.addEventListener("click", () => checkUpdates(false));
+
+    async function waitForServerRestart(targetVer) {
+      await new Promise(r => setTimeout(r, 2500));
+      for (let attempt = 0; attempt < 25; attempt++) {
+        try {
+          const res = await fetch("/health", { cache: "no-store" });
+          if (res.ok) {
+            const h = await res.json();
+            updProgressFill.style.width = "100%";
+            updProgressPct.textContent = "100%";
+            updProgressMsg.textContent = `Đã khởi động lại phiên bản v${h.version || targetVer}! Đang tải lại giao diện...`;
+            updStatus.textContent = "Cập nhật thành công! Đang làm mới trang...";
+            updStatus.className = "status ok";
+            setTimeout(() => window.location.reload(), 900);
+            return;
+          }
+        } catch {}
+        updProgressMsg.textContent = `Đang chờ phần mềm khởi động lại... (${attempt + 1}s)`;
+        await new Promise(r => setTimeout(r, 1200));
+      }
+      updProgressMsg.textContent = "Cập nhật đã hoàn tất!";
+      updStatus.textContent = "Đã cài bản mới xong — hãy mở lại start.bat để sử dụng phiên bản mới nhất.";
+      updStatus.className = "status ok";
+    }
+
+    applyUpdateBtn.addEventListener("click", async () => {
+      applyUpdateBtn.disabled = true;
+      recheckUpdateBtn.disabled = true;
+      updProgressWrap.classList.add("show");
+      updProgressFill.style.width = "5%";
+      updProgressPct.textContent = "5%";
+      updProgressMsg.textContent = "Đang bắt đầu tải bản cập nhật...";
+      updStatus.textContent = "Đang tự động cập nhật — vui lòng không đóng cửa sổ...";
+      updStatus.className = "status";
+
+      try {
+        const startRes = await fetch("/v1/update/apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ force: false })
+        });
+        if (!startRes.ok) throw new Error(await startRes.text());
+        let st = await startRes.json();
+
+        while (st.status === "running") {
+          await new Promise(r => setTimeout(r, 550));
+          const poll = await fetch("/v1/update/status", { cache: "no-store" });
+          if (!poll.ok) break;
+          st = await poll.json();
+          updProgressFill.style.width = `${st.percent || 0}%`;
+          updProgressPct.textContent = `${st.percent || 0}%`;
+          updProgressMsg.textContent = st.message || "Đang xử lý...";
+        }
+
+        if (st.status === "error") {
+          throw new Error(st.error || st.message || "Lỗi cập nhật.");
+        }
+        if (st.status === "restarting") {
+          updProgressFill.style.width = "100%";
+          updProgressPct.textContent = "100%";
+          updProgressMsg.textContent = st.message || "Đang khởi động lại phần mềm...";
+          updStatus.textContent = st.message || "Đang khởi động lại...";
+          updStatus.className = "status ok";
+          await waitForServerRestart(st.installed_version || (lastUpdateCheck && lastUpdateCheck.latest_version) || "");
+        } else {
+          updStatus.textContent = st.message || "Hoàn tất.";
+          updStatus.className = "status ok";
+          recheckUpdateBtn.disabled = false;
+        }
+      } catch (err) {
+        updStatus.textContent = "Lỗi cập nhật: " + err.message;
+        updStatus.className = "status err";
+        applyUpdateBtn.disabled = false;
+        recheckUpdateBtn.disabled = false;
+      }
+    });
+
+    // Initial load
+    Promise.all([refreshHealthAndVoices(false), refreshDictionary()])
+      .then(() => {
+        setTimeout(() => checkUpdates(true), 1200);
+      })
+      .catch(() => {
+        statusText.textContent = "Không kết nối được tới server.";
+        statusText.className = "status err";
+      });
   </script>
 </body>
 </html>
