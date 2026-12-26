@@ -1,0 +1,14 @@
+Copyright (c) 2026 Trần Nhật Tân (Nhattanktnn). All Rights Reserved.
+
+BẢN QUYỀN SỞ HỮU (ALL RIGHTS RESERVED)
+
+Toàn bộ mã nguồn, giao diện người dùng và tài liệu trong kho lưu trữ này thuộc quyền sở hữu của tác giả (Trần Nhật Tân / Nhattanktnn).
+
+Mọi hành vi sao chép, sửa đổi, phát triển lại, tái phân phối, đóng gói lại hoặc sử dụng cho mục đích thương mại dưới bất kỳ hình thức nào mà không có sự đồng ý bằng văn bản của tác giả đều bị nghiêm cấm.
+
+All source code, user interfaces, and documentation in this repository are proprietary and confidential to the author (Trần Nhật Tân / Nhattanktnn).
+
+No permission is granted to copy, modify, create derivative works from, redistribute, repackage, or use any part of this codebase for commercial or non-commercial development without explicit prior written consent from the copyright holder.
+
+---
+Third-party components (such as VieNeu-TTS, ONNX Runtime, FastAPI, etc.) remain subject to their respective open-source licenses.
