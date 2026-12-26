@@ -13,12 +13,14 @@ from typing import Any
 
 
 def _ssl_context() -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
     try:
         import certifi
 
-        return ssl.create_default_context(cafile=certifi.where())
+        ctx.load_verify_locations(cafile=certifi.where())
     except Exception:
-        return ssl.create_default_context()
+        pass
+    return ctx
 
 
 def _hmac_sha256(key: bytes, msg: str) -> bytes:
