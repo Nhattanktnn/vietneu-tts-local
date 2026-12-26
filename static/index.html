@@ -653,7 +653,7 @@
       padding: 18px;
       z-index: 1000;
     }
-    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.open, .modal-backdrop.show { display: flex; }
     .modal {
       width: 100%;
       max-width: 920px;
@@ -3173,13 +3173,21 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     });
 
     function openUpdateModal() {
-      updateModal.classList.add("show");
+      updateModal.classList.add("open");
+      updStatus.textContent = "Đang kiểm tra bản phát hành mới trên GitHub...";
+      updStatus.className = "status";
       checkUpdates(false);
     }
+    function closeUpdateModalFn() {
+      updateModal.classList.remove("open");
+    }
     updateBtn.addEventListener("click", openUpdateModal);
-    closeUpdateModal.addEventListener("click", () => updateModal.classList.remove("show"));
+    closeUpdateModal.addEventListener("click", closeUpdateModalFn);
     updateModal.addEventListener("click", (e) => {
-      if (e.target === updateModal) updateModal.classList.remove("show");
+      if (e.target === updateModal) closeUpdateModalFn();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && updateModal.classList.contains("open")) closeUpdateModalFn();
     });
     recheckUpdateBtn.addEventListener("click", () => checkUpdates(false));
 
