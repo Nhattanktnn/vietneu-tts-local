@@ -46,6 +46,9 @@ class _LogStore:
         clean = text.rstrip("\r\n")
         if not clean.strip():
             return
+        # Keep Live Console clean by suppressing routine UI keep-alive heartbeat access logs
+        if "/v1/system/heartbeat" in clean or "/v1/system/logs" in clean:
+            return
         upper = clean.upper()
         resolved_level = level.upper()
         if resolved_level == "INFO":

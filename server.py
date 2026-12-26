@@ -92,19 +92,94 @@ def _job_public(job: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Desktop App lifecycle tracker: cleanly release ONNX RAM & exit Python when App Window closes
+_clients_lock = threading.Lock()
+_active_clients: dict[str, float] = {}
+_ever_had_client = False
+_bye_deadline: float | None = None
+_last_client_activity = time.monotonic()
+_server_ready_at = time.monotonic()
+_shutting_down = False
+
+
+def _clean_shutdown_now(reason: str) -> None:
+    global _shutting_down, service
+    with _clients_lock:
+        if _shutting_down:
+            return
+        _shutting_down = True
+    log_store.append(reason, level="INFO", source="system")
+    try:
+        if service is not None:
+            service.engine = None
+            service.preset_obj_cache.clear()
+        import gc
+
+        gc.collect()
+    except Exception:
+        pass
+    os._exit(0)
+
+
+def _start_app_lifecycle_watchdog() -> None:
+    """In Desktop App mode, automatically free RAM and exit when all UI windows are closed."""
+    if os.environ.get("VIENEU_APP_MODE") != "1":
+        return
+    if service is not None and not bool(service.settings.get("auto_exit_on_close", True)):
+        return
+
+    def _watch() -> None:
+        global _bye_deadline
+        while True:
+            time.sleep(1.0)
+            if _shutting_down:
+                return
+            # Never auto-exit while an in-app update is running or restarting
+            upd_st = get_update_state().get("status")
+            if upd_st in ("running", "restarting"):
+                continue
+
+            now = time.monotonic()
+            with _clients_lock:
+                # Prune stale clients (95s > Chromium's 60s minimized background timer throttle)
+                stale = [cid for cid, ts in _active_clients.items() if (now - ts) > 95.0]
+                for cid in stale:
+                    _active_clients.pop(cid, None)
+
+                # Case 1: Window fired pagehide/beforeunload beacon and did not reload within 4.5s
+                if _bye_deadline is not None and now >= _bye_deadline and len(_active_clients) == 0:
+                    should_exit = "Cửa sổ giao diện đã đóng — giải phóng tài nguyên và tắt tiến trình nền."
+                # Case 2: Browser crashed / killed without beacon (no heartbeat for 95s)
+                elif _ever_had_client and len(_active_clients) == 0 and (now - _last_client_activity) > 95.0:
+                    should_exit = "Không còn cửa sổ giao diện hoạt động — tự động giải phóng tiến trình nền."
+                # Case 3: Splash screen closed early before UI ever connected (35s timeout)
+                elif not _ever_had_client and (now - _server_ready_at) > 35.0:
+                    should_exit = "Cửa sổ khởi động đã đóng trước khi kết nối — tự động tắt tiến trình nền."
+                else:
+                    should_exit = ""
+
+            if should_exit:
+                _clean_shutdown_now(should_exit)
+                return
+
+    threading.Thread(target=_watch, daemon=True).start()
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    global service
+    global service, _server_ready_at
     # Re-attach after uvicorn initializes its own loggers so all HTTP access/error logs are captured
     install_log_capture()
     log_store.append("VieNeu-TTS Pro đang khởi tạo động cơ ONNX CPU...", level="INFO", source="server")
     service = VieNeuProService()
+    _server_ready_at = time.monotonic()
     log_store.append(
         f"Sẵn sàng! ({service.precision.upper()} · {service.threads} luồng · "
         f"{len(service.preset_voices) + len(service.pack_voices) + len(service.custom_voices)} giọng)",
         level="INFO",
         source="server",
     )
+    _start_app_lifecycle_watchdog()
     yield
 
 
@@ -561,6 +636,55 @@ def api_restart_server(
     return {"status": "restarting", "supervised": os.environ.get("VIENEU_SUPERVISED") == "1"}
 
 
+@app.post("/v1/system/heartbeat")
+async def api_client_heartbeat(request: Request):
+    global _ever_had_client, _bye_deadline, _last_client_activity
+    _require_localhost(request)
+    cid = "default"
+    try:
+        raw = await request.body()
+        if raw:
+            import json
+
+            data = json.loads(raw.decode("utf-8", errors="ignore"))
+            if isinstance(data, dict) and data.get("client_id"):
+                cid = str(data["client_id"])[:64]
+    except Exception:
+        pass
+    now = time.monotonic()
+    with _clients_lock:
+        _active_clients[cid] = now
+        _ever_had_client = True
+        _last_client_activity = now
+        _bye_deadline = None
+    return {"ok": True, "clients": len(_active_clients)}
+
+
+@app.post("/v1/system/client-bye")
+async def api_client_bye(request: Request):
+    global _bye_deadline, _last_client_activity
+    _require_localhost(request)
+    cid = "default"
+    try:
+        raw = await request.body()
+        if raw:
+            import json
+
+            data = json.loads(raw.decode("utf-8", errors="ignore"))
+            if isinstance(data, dict) and data.get("client_id"):
+                cid = str(data["client_id"])[:64]
+    except Exception:
+        pass
+    now = time.monotonic()
+    with _clients_lock:
+        _active_clients.pop(cid, None)
+        _last_client_activity = now
+        if len(_active_clients) == 0:
+            # 4.5s grace window so F5 / page reload seamlessly cancels shutdown
+            _bye_deadline = now + 4.5
+    return {"ok": True, "remaining": len(_active_clients)}
+
+
 @app.post("/v1/system/shutdown")
 def api_shutdown_server(
     request: Request,
@@ -569,11 +693,10 @@ def api_shutdown_server(
 ):
     _require_localhost(request)
     _check_api_key(authorization, x_api_key)
-    log_store.append("Người dùng yêu cầu tắt phần mềm VieNeu-TTS Pro.", level="INFO", source="system")
 
     def _do_exit() -> None:
-        time.sleep(0.5)
-        os._exit(0)
+        time.sleep(0.4)
+        _clean_shutdown_now("Người dùng yêu cầu tắt phần mềm VieNeu-TTS Pro.")
 
     threading.Thread(target=_do_exit, daemon=True).start()
     return {"status": "shutting_down"}

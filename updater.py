@@ -456,18 +456,30 @@ def _run_update_worker(force: bool = False) -> None:
         if old_req_path.exists():
             old_req_text = old_req_path.read_text(encoding="utf-8", errors="ignore")
 
-        files_to_apply: list[tuple[Path, Path]] = []
+        is_nested_portable = (
+            BASE_DIR.name.lower() == "app"
+            and (BASE_DIR.parent / "VieNeu-TTS Pro.vbs").exists()
+        )
+        outer_launchers = {"VieNeu-TTS Pro.vbs", "Tao-Loi-Tat-Desktop.vbs"}
+        portable_skip_files = {"Dockerfile", "docker-compose.yml", ".gitignore", ".gitattributes"}
+
+        files_to_apply: list[tuple[Path, Path, Path]] = []
         for src_file in src_root.rglob("*"):
             if not src_file.is_file():
                 continue
             rel = src_file.relative_to(src_root)
             if _should_skip_relpath(rel):
                 continue
-            files_to_apply.append((src_file, rel))
+            if is_nested_portable and len(rel.parts) == 1 and rel.name in portable_skip_files:
+                continue
+            if is_nested_portable and len(rel.parts) == 1 and rel.name in outer_launchers:
+                dst_file = BASE_DIR.parent / rel.name
+            else:
+                dst_file = BASE_DIR / rel
+            files_to_apply.append((src_file, rel, dst_file))
 
         _set_state(percent=72, message=f"Đang áp dụng {len(files_to_apply)} tệp mới...")
-        for src_file, rel in files_to_apply:
-            dst_file = BASE_DIR / rel
+        for src_file, rel, dst_file in files_to_apply:
             if dst_file.exists():
                 bkp_target = backup_dir / rel
                 bkp_target.parent.mkdir(parents=True, exist_ok=True)

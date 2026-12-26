@@ -127,6 +127,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "cache_max_mb": 200,
     "api_key": "",
     "open_browser": True,
+    "auto_exit_on_close": True,
     "github_token": "",
 }
 

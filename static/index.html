@@ -3460,6 +3460,47 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     document.getElementById("shutdownSrvBtn").addEventListener("click", triggerShutdownApp);
     powerBtn.addEventListener("click", triggerShutdownApp);
 
+    // ---------- Desktop App Auto-Cleanup Heartbeat & Window Close Beacon ----------
+    const appClientId = "ui_" + Math.random().toString(36).slice(2) + "_" + Date.now().toString(36);
+    let clientByeSent = false;
+
+    function sendHeartbeat() {
+      fetch("/v1/system/heartbeat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: appClientId }),
+        keepalive: true,
+        cache: "no-store"
+      }).catch(() => {});
+    }
+
+    function sendClientBye() {
+      if (clientByeSent) return;
+      clientByeSent = true;
+      const payload = JSON.stringify({ client_id: appClientId });
+      try {
+        if (navigator.sendBeacon) {
+          const blob = new Blob([payload], { type: "application/json" });
+          navigator.sendBeacon("/v1/system/client-bye", blob);
+          return;
+        }
+      } catch {}
+      fetch("/v1/system/client-bye", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true
+      }).catch(() => {});
+    }
+
+    sendHeartbeat();
+    setInterval(sendHeartbeat, 4000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") sendHeartbeat();
+    });
+    window.addEventListener("pagehide", sendClientBye);
+    window.addEventListener("beforeunload", sendClientBye);
+
     // Initial load
     Promise.all([refreshHealthAndVoices(false), refreshDictionary()])
       .then(() => {

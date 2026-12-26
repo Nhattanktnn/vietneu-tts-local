@@ -61,48 +61,60 @@ jobs:
         run: |
           VER_SHORT="${{ steps.meta.outputs.ver_short }}"
           FOLDER="VieNeu-TTS-Pro"
-          DST="/tmp/portable_stage/${FOLDER}"
+          ROOT_DST="/tmp/portable_stage/${FOLDER}"
+          APP_DST="${ROOT_DST}/app"
           BASE_DIR=$(find /tmp/portable_base/extracted -mindepth 1 -maxdepth 1 -type d | head -n 1)
-          mkdir -p "$DST/static" "$DST/voice_packs" "$DST/custom_voices" "$DST/cache" "$DST/logs"
+          mkdir -p "$APP_DST/static" "$APP_DST/voice_packs" "$APP_DST/custom_voices" "$APP_DST/cache" "$APP_DST/logs"
 
-          # Copy embedded Python runtime and offline ONNX models from base
-          cp -a "$BASE_DIR/python" "$DST/python"
-          cp -a "$BASE_DIR/models" "$DST/models"
+          # Copy embedded Python runtime and offline ONNX models from base (supports both flat & app/ base)
+          if [ -d "$BASE_DIR/app/python" ]; then
+            cp -a "$BASE_DIR/app/python" "$APP_DST/python"
+            cp -a "$BASE_DIR/app/models" "$APP_DST/models"
+          else
+            cp -a "$BASE_DIR/python" "$APP_DST/python"
+            cp -a "$BASE_DIR/models" "$APP_DST/models"
+          fi
 
-          # Copy updated release source files
-          for f in .gitignore Dockerfile LICENSE README.md audio_utils.py dictionary.json docker-compose.yml launcher.py log_buffer.py requirements.txt server.py settings.json srt_utils.py start.bat start-console.bat text_cleaner.py tts_service.py updater.py version.json; do
+          # Only clean user-facing launchers live at root folder VieNeu-TTS-Pro/
+          cp -f "VieNeu-TTS Pro.vbs" "$ROOT_DST/VieNeu-TTS Pro.vbs"
+          cp -f "Tao-Loi-Tat-Desktop.vbs" "$ROOT_DST/Tao-Loi-Tat-Desktop.vbs"
+
+          # All internal runtime, source code, configs, and debug scripts live neatly inside VieNeu-TTS-Pro/app/
+          for f in LICENSE README.md audio_utils.py dictionary.json launcher.py log_buffer.py requirements.txt server.py settings.json srt_utils.py start.bat start-console.bat text_cleaner.py tts_service.py updater.py version.json; do
             if [ -f "$f" ]; then
-              cp -f "$f" "$DST/$f"
+              cp -f "$f" "$APP_DST/$f"
             fi
           done
-          cp -f "VieNeu-TTS Pro.vbs" "$DST/VieNeu-TTS Pro.vbs"
-          cp -f "Tao-Loi-Tat-Desktop.vbs" "$DST/Tao-Loi-Tat-Desktop.vbs"
-          cp -f static/index.html "$DST/static/index.html"
-          cp -f static/splash.html "$DST/static/splash.html"
-          cp -f voice_packs/*.json "$DST/voice_packs/"
-          touch "$DST/custom_voices/.gitkeep"
+          cp -f static/index.html "$APP_DST/static/index.html"
+          cp -f static/splash.html "$APP_DST/static/splash.html"
+          cp -f voice_packs/*.json "$APP_DST/voice_packs/"
+          touch "$APP_DST/custom_voices/.gitkeep"
 
-          # Ensure Windows CRLF line endings for .bat and .vbs scripts
+          # Ensure Windows CRLF line endings for all .bat and .vbs scripts
           python3 -c "
           from pathlib import Path
-          dst = Path('$DST')
-          for name in ('start.bat', 'start-console.bat', 'VieNeu-TTS Pro.vbs', 'Tao-Loi-Tat-Desktop.vbs'):
-              p = dst / name
+          for p in [
+              Path('$ROOT_DST/VieNeu-TTS Pro.vbs'),
+              Path('$ROOT_DST/Tao-Loi-Tat-Desktop.vbs'),
+              Path('$APP_DST/start.bat'),
+              Path('$APP_DST/start-console.bat'),
+          ]:
               if p.exists():
                   txt = p.read_text(encoding='utf-8').replace('\r\n', '\n').replace('\n', '\r\n')
                   p.write_bytes(txt.encode('utf-8'))
           "
 
           # Clean stale pycache
-          find "$DST" -maxdepth 2 -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+          find "$APP_DST" -maxdepth 2 -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
-          test -f "$DST/python/python.exe"
-          test -f "$DST/version.json"
-          test -f "$DST/updater.py"
-          test -f "$DST/log_buffer.py"
-          test -f "$DST/VieNeu-TTS Pro.vbs"
-          test -f "$DST/static/splash.html"
-          test -f "$DST/start.bat"
+          test -f "$ROOT_DST/VieNeu-TTS Pro.vbs"
+          test -f "$ROOT_DST/Tao-Loi-Tat-Desktop.vbs"
+          test -f "$APP_DST/python/python.exe"
+          test -f "$APP_DST/version.json"
+          test -f "$APP_DST/updater.py"
+          test -f "$APP_DST/log_buffer.py"
+          test -f "$APP_DST/static/splash.html"
+          test -f "$APP_DST/start-console.bat"
 
           OUT_ZIP="/tmp/VieNeu-TTS-v3Turbo-Pro-Portable-Win64_${VER_SHORT}.zip"
           (cd /tmp/portable_stage && zip -qr "$OUT_ZIP" "$FOLDER")
