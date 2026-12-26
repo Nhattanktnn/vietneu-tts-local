@@ -150,8 +150,23 @@ def _run_server_worker() -> None:
     uvicorn.run("server:app", host=host, port=port, log_level="info")
 
 
+def _apply_pending_bat_updates() -> None:
+    """Safely swap staged .bat.pending files when not executing inside cmd.exe."""
+    if os.environ.get("VIENEU_LAUNCHED_BY_BAT") == "1":
+        return
+    for name in ("start.bat", "start-console.bat"):
+        pending = BASE_DIR / f"{name}.pending"
+        target = BASE_DIR / name
+        if pending.exists():
+            try:
+                os.replace(pending, target)
+            except OSError:
+                pass
+
+
 def _run_supervisor(*, app_mode: bool) -> None:
     """Supervise the server worker so in-app updates & restarts run silently without CMD flashes."""
+    _apply_pending_bat_updates()
     cfg = _load_cfg()
     port = int(cfg.get("port") or 8001)
     open_browser = bool(cfg.get("open_browser", True))

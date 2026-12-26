@@ -300,14 +300,28 @@ def _prune_old_backups(keep: int = 2) -> None:
 
 def _atomic_copy(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dst.parent / f".{dst.name}.upd_tmp"
-    shutil.copy2(src, tmp)
+    name_l = dst.name.lower()
+    is_win_script = name_l.endswith((".bat", ".vbs"))
+
+    # Never overwrite a .bat file in-place while cmd.exe is actively executing it
+    # (cmd.exe tracks a raw byte offset and corrupts commands if file length changes mid-run).
+    if name_l in ("start.bat", "start-console.bat") and os.environ.get("VIENEU_LAUNCHED_BY_BAT") == "1":
+        target = dst.parent / f"{dst.name}.pending"
+    else:
+        target = dst
+
+    tmp = target.parent / f".{target.name}.upd_tmp"
+    if is_win_script:
+        raw_txt = src.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").replace("\n", "\r\n")
+        tmp.write_bytes(raw_txt.encode("utf-8"))
+    else:
+        shutil.copy2(src, tmp)
+
     try:
-        os.replace(tmp, dst)
+        os.replace(tmp, target)
     except PermissionError:
-        # On Windows, start.bat may be open in cmd.exe while running; stage as .pending
-        if dst.name.lower() == "start.bat":
-            pending = dst.parent / "start.bat.pending"
+        if name_l in ("start.bat", "start-console.bat"):
+            pending = dst.parent / f"{dst.name}.pending"
             os.replace(tmp, pending)
             return
         tmp.unlink(missing_ok=True)
