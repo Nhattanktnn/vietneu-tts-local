@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -14,7 +15,16 @@ from pathlib import Path
 BASE_DIR = Path(__file__).parent.resolve()
 SETTINGS_PATH = BASE_DIR / "settings.json"
 SPLASH_PATH = BASE_DIR / "static" / "splash.html"
-APP_PROFILE_DIR = BASE_DIR / "cache" / "app_profile"
+
+
+def _resolve_app_profile_dir() -> Path:
+    if sys.platform == "win32":
+        local_app = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
+        return Path(local_app) / "VieNeu-TTS-Pro" / "app_profile"
+    return BASE_DIR / "cache" / "app_profile"
+
+
+APP_PROFILE_DIR = _resolve_app_profile_dir()
 RESTART_EXIT_CODE = 42
 
 
