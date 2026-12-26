@@ -119,9 +119,9 @@ def _open_app_window(url: str) -> None:
 
 def _open_when_ready(port: int, use_app_window: bool) -> None:
     url = f"http://127.0.0.1:{port}"
-    for _ in range(180):
-        time.sleep(0.4)
-        if _is_server_alive(port, timeout=1.2):
+    for _ in range(360):
+        time.sleep(0.15)
+        if _is_server_alive(port, timeout=1.0):
             if use_app_window:
                 _open_app_window(url)
             else:

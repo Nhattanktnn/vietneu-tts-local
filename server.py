@@ -134,9 +134,11 @@ def _start_app_lifecycle_watchdog() -> None:
             time.sleep(1.0)
             if _shutting_down:
                 return
-            # Never auto-exit while an in-app update is running or restarting
+            # Never auto-exit while an in-app update or model download/switch is running
             upd_st = get_update_state().get("status")
             if upd_st in ("running", "restarting"):
+                continue
+            if service is not None and getattr(service, "is_switching_precision", False):
                 continue
 
             now = time.monotonic()
@@ -146,7 +148,7 @@ def _start_app_lifecycle_watchdog() -> None:
                 for cid in stale:
                     _active_clients.pop(cid, None)
 
-                # Case 1: Window fired pagehide/beforeunload beacon and did not reload within 4.5s
+                # Case 1: Window fired pagehide/beforeunload beacon and did not reload within 2.5s
                 if _bye_deadline is not None and now >= _bye_deadline and len(_active_clients) == 0:
                     should_exit = "Cửa sổ giao diện đã đóng — giải phóng tài nguyên và tắt tiến trình nền."
                 # Case 2: Browser crashed / killed without beacon (no heartbeat for 95s)
@@ -170,15 +172,9 @@ async def lifespan(_app: FastAPI):
     global service, _server_ready_at
     # Re-attach after uvicorn initializes its own loggers so all HTTP access/error logs are captured
     install_log_capture()
-    log_store.append("VieNeu-TTS Pro đang khởi tạo động cơ ONNX CPU...", level="INFO", source="server")
-    service = VieNeuProService()
+    log_store.append("VieNeu-TTS Pro mở giao diện tức thì — đang nạp động cơ ONNX CPU ở nền...", level="INFO", source="server")
+    service = VieNeuProService(async_init=True)
     _server_ready_at = time.monotonic()
-    log_store.append(
-        f"Sẵn sàng! ({service.precision.upper()} · {service.threads} luồng · "
-        f"{len(service.preset_voices) + len(service.pack_voices) + len(service.custom_voices)} giọng)",
-        level="INFO",
-        source="server",
-    )
     _start_app_lifecycle_watchdog()
     yield
 
@@ -341,6 +337,10 @@ def health():
     ver = get_local_version_info()
     return {
         "status": "ok",
+        "engine_ready": svc.is_ready,
+        "engine_state": svc.engine_state,
+        "engine_error": svc.engine_error,
+        "fp32_cached": svc._has_local_onnx("fp32"),
         "version": ver["version"],
         "repo": ver["repo"],
         "model": "VieNeu-TTS v3 Turbo Pro (ONNX CPU)",
@@ -680,8 +680,8 @@ async def api_client_bye(request: Request):
         _active_clients.pop(cid, None)
         _last_client_activity = now
         if len(_active_clients) == 0:
-            # 4.5s grace window so F5 / page reload seamlessly cancels shutdown
-            _bye_deadline = now + 4.5
+            # 2.5s grace window so F5 / page reload seamlessly cancels shutdown while freeing RAM quickly on close
+            _bye_deadline = now + 2.5
     return {"ok": True, "remaining": len(_active_clients)}
 
 
@@ -751,14 +751,28 @@ def set_dictionary(
 
 
 @app.post("/v1/switch-precision")
-def switch_precision(
+async def switch_precision(
     req: PrecisionRequest,
     authorization: str | None = Header(default=None),
     x_api_key: str | None = Header(default=None),
 ):
     _check_api_key(authorization, x_api_key)
     svc = _require_service()
-    return svc.switch_precision(req.precision)
+    try:
+        res = await asyncio.to_thread(svc.switch_precision, req.precision)
+        log_store.append(
+            f"Đã chuyển sang mô hình {res['precision'].upper()} ({res['reload_sec']}s)",
+            level="INFO",
+            source="model",
+        )
+        return res
+    except Exception as exc:
+        err_msg = str(exc) or exc.__class__.__name__
+        log_store.append(f"Lỗi chuyển sang {req.precision.upper()}: {err_msg}", level="ERROR", source="model")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Không thể chuyển sang {req.precision.upper()}: {err_msg}",
+        ) from exc
 
 
 @app.delete("/v1/cache")

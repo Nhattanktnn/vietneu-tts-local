@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import io
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -15,9 +17,6 @@ from typing import Any, Callable, Generator
 
 import numpy as np
 import soundfile as sf
-import soxr
-from vieneu import Vieneu
-from vieneu_utils.core_utils import strip_encoder_pad_frame
 
 from audio_utils import (
     apply_edge_fade,
@@ -39,6 +38,84 @@ PREVIEWS_DIR = CACHE_DIR / "previews"
 CUSTOM_VOICES_DIR = BASE_DIR / "custom_voices"
 VOICE_PACKS_DIR = BASE_DIR / "voice_packs"
 DEFAULT_PREVIEW_TEXT = "Xin chào! Đây là giọng mẫu tiếng Việt để bạn nghe thử độ phù hợp trước khi sử dụng."
+
+_ENCODER_PAD_CODE = 455
+_REQUIRED_ONNX_GRAPH_FILES = (
+    "vieneu_prefill.onnx",
+    "vieneu_decode_step.onnx",
+    "vieneu_acoustic_cached.onnx",
+    "vieneu_backbone_shared.data",
+    "vieneu_v3_heads.npz",
+    "config.json",
+    "tokenizer.json",
+)
+
+
+def _strip_encoder_pad_frame(codes: Any) -> Any:
+    """Drop trailing encoder pad frame (codebook-0 == 455) without eagerly importing vieneu_utils."""
+    if codes is None:
+        return None
+    arr = np.asarray(codes)
+    if arr.ndim == 2 and arr.shape[0] > 1 and int(arr[-1, 0]) == _ENCODER_PAD_CODE:
+        return arr[:-1]
+    return arr
+
+
+def _sync_hf_cache_env() -> Path:
+    """Ensure HF_HUB_CACHE points to local portable models/hf_cache (both os.environ and loaded huggingface_hub)."""
+    local_hf_cache = BASE_DIR / "models" / "hf_cache"
+    if not os.environ.get("HF_HUB_CACHE"):
+        local_hf_cache.mkdir(parents=True, exist_ok=True)
+        os.environ["HF_HUB_CACHE"] = str(local_hf_cache)
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    cache_path = Path(os.environ["HF_HUB_CACHE"])
+
+    # Sync already-imported huggingface_hub constants so downloads always target the portable folder
+    for mod_name in ("huggingface_hub.constants", "huggingface_hub.file_download", "huggingface_hub"):
+        mod = sys.modules.get(mod_name)
+        if mod is not None and hasattr(mod, "HF_HUB_CACHE"):
+            try:
+                setattr(mod, "HF_HUB_CACHE", str(cache_path))
+            except Exception:
+                pass
+    return cache_path
+
+
+def _set_hf_offline(offline: bool) -> None:
+    """Toggle Hugging Face offline mode in both os.environ and cached huggingface_hub module constants.
+
+    huggingface_hub reads HF_HUB_OFFLINE only once at import time; updating os.environ alone leaves
+    constants.HF_HUB_OFFLINE stuck at True, which previously broke switching INT8 -> FP32 online.
+    """
+    if offline:
+        os.environ["HF_HUB_OFFLINE"] = "1"
+    else:
+        os.environ.pop("HF_HUB_OFFLINE", None)
+        # Ensure TLS trust store is configured for Windows embedded Python before online downloads
+        if not os.environ.get("REQUESTS_CA_BUNDLE") and not os.environ.get("SSL_CERT_FILE"):
+            try:
+                import certifi
+
+                ca_path = certifi.where()
+                if ca_path and os.path.isfile(ca_path):
+                    os.environ["REQUESTS_CA_BUNDLE"] = ca_path
+                    os.environ["SSL_CERT_FILE"] = ca_path
+            except Exception:
+                pass
+
+    for mod_name in (
+        "huggingface_hub.constants",
+        "huggingface_hub.file_download",
+        "huggingface_hub.hf_api",
+        "huggingface_hub._snapshot_download",
+        "huggingface_hub",
+    ):
+        mod = sys.modules.get(mod_name)
+        if mod is not None and hasattr(mod, "HF_HUB_OFFLINE"):
+            try:
+                setattr(mod, "HF_HUB_OFFLINE", bool(offline))
+            except Exception:
+                pass
 
 
 def _classify_voice_metadata(
@@ -199,6 +276,8 @@ def encode_audio(
     arr = np.asarray(audio, dtype=np.float32).reshape(-1)
     out_sr = int(target_sr) if target_sr in (24000, 48000) else src_sr
     if out_sr != src_sr and len(arr) > 0:
+        import soxr
+
         arr = soxr.resample(arr, src_sr, out_sr, quality="HQ").astype(np.float32)
 
     fmt_l = (fmt or "wav").lower().strip()
@@ -299,7 +378,7 @@ class DiskAudioCache:
 
 
 class VieNeuProService:
-    def __init__(self) -> None:
+    def __init__(self, *, async_init: bool = True) -> None:
         self.settings = load_settings()
         self.dictionary = load_dictionary()
         self.cache = DiskAudioCache(CACHE_DIR, max_mb=int(self.settings.get("cache_max_mb", 200)))
@@ -308,31 +387,134 @@ class VieNeuProService:
         VOICE_PACKS_DIR.mkdir(parents=True, exist_ok=True)
 
         self._lock = threading.Lock()
+        self._engine_ready = threading.Event()
         self.engine: Any = None
+        self.engine_state: str = "loading"
+        self.engine_error: str | None = None
+        self.is_switching_precision: bool = False
         self.precision: str = str(self.settings.get("precision", "int8")).lower()
         self.threads: int = _resolve_threads(self.settings.get("threads", "auto"))
         self.sample_rate: int = 48000
 
-        self.preset_voices: list[dict[str, str]] = []
+        self.preset_voices: list[dict[str, Any]] = []
         self.preset_id_set: set[str] = set()
         self.preset_obj_cache: dict[str, Any] = {}
         self.pack_voices: dict[str, dict[str, Any]] = {}
         self.custom_voices: dict[str, dict[str, Any]] = {}
         self.default_voice: str = str(self.settings.get("default_voice", "Mai Anh"))
 
+        self._preload_preset_catalog()
         self._load_voice_packs_from_disk()
         self._load_custom_voices_from_disk()
-        self._init_engine(self.precision)
-        if self.settings.get("warmup_on_start", True):
-            self._warmup()
+
+        if async_init:
+            threading.Thread(target=self._bg_init_engine, daemon=True).start()
+        else:
+            self._bg_init_engine()
+
+    @property
+    def is_ready(self) -> bool:
+        return self._engine_ready.is_set() and self.engine is not None
+
+    def _preload_preset_catalog(self) -> None:
+        """Read built-in voices_v3_turbo.json directly without eagerly importing vieneu/onnxruntime."""
+        try:
+            spec = importlib.util.find_spec("vieneu")
+            if not spec or not spec.origin:
+                return
+            vjson = Path(spec.origin).parent / "assets" / "voices_v3_turbo.json"
+            if not vjson.is_file():
+                return
+            data = json.loads(vjson.read_text(encoding="utf-8"))
+            presets = data.get("presets", data) if isinstance(data, dict) else {}
+            if not isinstance(presets, dict):
+                return
+            ordered = sorted(
+                presets.items(),
+                key=lambda kv: (kv[1].get("featured") is None, kv[1].get("featured") or 0)
+                if isinstance(kv[1], dict)
+                else (True, 0),
+            )
+            parsed: list[dict[str, Any]] = []
+            for vid, raw_entry in ordered:
+                if not isinstance(raw_entry, dict):
+                    continue
+                meta = _classify_voice_metadata(
+                    vid,
+                    vid,
+                    raw_gender=raw_entry.get("gender", ""),
+                    raw_region=raw_entry.get("region", ""),
+                    raw_desc=raw_entry.get("description", vid),
+                    vtype="preset",
+                )
+                parsed.append({
+                    "id": vid,
+                    "name": vid,
+                    "label": f"{vid} — {meta['gender_label']} · {meta['region']} · {meta['style']}",
+                    "type": "preset",
+                    "featured": raw_entry.get("featured") is not None,
+                    **meta,
+                })
+            if parsed:
+                self.preset_voices = parsed
+                self.preset_id_set = {v["id"] for v in parsed}
+        except Exception:
+            pass
+
+    def _bg_init_engine(self) -> None:
+        try:
+            from log_buffer import store as log_store
+        except Exception:
+            log_store = None
+
+        t0 = time.perf_counter()
+        try:
+            with self._lock:
+                self._init_engine(self.precision)
+            self.engine_state = "ready"
+            self.engine_error = None
+            self._engine_ready.set()
+            elapsed = time.perf_counter() - t0
+            total_v = len(self.preset_voices) + len(self.pack_voices) + len(self.custom_voices)
+            if log_store is not None:
+                log_store.append(
+                    f"Động cơ giọng nói đã sẵn sàng sau {elapsed:.1f}s ({self.precision.upper()} · {self.threads} luồng · {total_v} giọng)",
+                    level="INFO",
+                    source="server",
+                )
+            if self.settings.get("warmup_on_start", True):
+                self._warmup()
+        except Exception as exc:
+            self.engine_state = "error"
+            self.engine_error = str(exc)
+            self._engine_ready.set()
+            if log_store is not None:
+                log_store.append(f"Lỗi khởi tạo động cơ ONNX: {exc}", level="ERROR", source="server")
+
+    def _ensure_engine_ready(self, timeout: float = 180.0) -> None:
+        if self.engine is not None:
+            return
+        if not self._engine_ready.wait(timeout=timeout):
+            raise RuntimeError("Động cơ giọng nói khởi động quá lâu — vui lòng kiểm tra Nhật ký.")
+        if self.engine is None:
+            raise RuntimeError(f"Động cơ giọng nói chưa sẵn sàng: {self.engine_error or 'Lỗi khởi tạo không xác định'}")
 
     def _has_local_onnx(self, precision: str) -> bool:
         sub = "onnx_int8" if precision == "int8" else "onnx_update"
         hf_root = Path(os.environ.get("HF_HUB_CACHE") or (BASE_DIR / "models" / "hf_cache"))
         v3_snaps = hf_root / "models--pnnbao-ump--VieNeu-TTS-v3-Turbo" / "snapshots"
         codec_snaps = hf_root / "models--OpenMOSS-Team--MOSS-Audio-Tokenizer-Nano-ONNX" / "snapshots"
-        has_v3 = v3_snaps.exists() and any((s / sub / "vieneu_backbone_shared.data").exists() for s in v3_snaps.iterdir() if s.is_dir())
-        has_codec = codec_snaps.exists() and any((s / "moss_audio_tokenizer_decode_full.onnx").exists() for s in codec_snaps.iterdir() if s.is_dir())
+        has_v3 = v3_snaps.exists() and any(
+            all((s / sub / fn).exists() for fn in _REQUIRED_ONNX_GRAPH_FILES)
+            for s in v3_snaps.iterdir()
+            if s.is_dir()
+        )
+        has_codec = codec_snaps.exists() and any(
+            (s / "moss_audio_tokenizer_decode_full.onnx").exists()
+            and (s / "moss_audio_tokenizer_decode_shared.data").exists()
+            for s in codec_snaps.iterdir()
+            if s.is_dir()
+        )
         return has_v3 and has_codec
 
     def _has_local_enroll_onnx(self) -> bool:
@@ -344,27 +526,36 @@ class VieNeuProService:
         return has_spk and has_enc
 
     def _init_engine(self, precision: str) -> None:
-        local_hf_cache = BASE_DIR / "models" / "hf_cache"
-        if local_hf_cache.exists() and not os.environ.get("HF_HUB_CACHE"):
-            os.environ["HF_HUB_CACHE"] = str(local_hf_cache)
-        os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+        _sync_hf_cache_env()
 
         prec = "int8" if str(precision).lower() == "int8" else "fp32"
-        # Skip 15+ HF Hub ETag network checks on startup when model files are already cached locally
+        has_local = self._has_local_onnx(prec)
         prev_offline = os.environ.get("HF_HUB_OFFLINE")
-        if self._has_local_onnx(prec):
-            os.environ["HF_HUB_OFFLINE"] = "1"
-        elif prev_offline == "1":
-            os.environ.pop("HF_HUB_OFFLINE", None)
+
+        # Skip 15+ HF Hub ETag network checks when weights exist locally;
+        # when missing (e.g. first switch INT8 -> FP32), explicitly unlock online mode in huggingface_hub!
+        if has_local:
+            _set_hf_offline(True)
+        else:
+            _set_hf_offline(False)
+            try:
+                from log_buffer import store as log_store
+
+                log_store.append(
+                    f"Chưa có sẵn bộ trọng số {prec.upper()} trên máy — đang tự động tải từ Hugging Face vào models/hf_cache...",
+                    level="INFO",
+                    source="model",
+                )
+            except Exception:
+                pass
 
         threads = _resolve_threads(self.settings.get("threads", "auto"))
         try:
+            from vieneu import Vieneu
+
             eng = Vieneu(precision=prec, threads=threads)
         finally:
-            if prev_offline is None:
-                os.environ.pop("HF_HUB_OFFLINE", None)
-            else:
-                os.environ["HF_HUB_OFFLINE"] = prev_offline
+            _set_hf_offline(prev_offline == "1")
 
         raw_voices = eng.list_preset_voices() if hasattr(eng, "list_preset_voices") else []
         raw_preset_map = getattr(eng, "_preset_voices", {}) or {}
@@ -407,17 +598,23 @@ class VieNeuProService:
                 self.default_voice = parsed[0]["id"]
 
     def _warmup(self) -> None:
+        # Non-blocking background warmup: skip if a real user request already holds the engine lock
+        if not self._lock.acquire(blocking=False):
+            return
         try:
+            if self.engine is None:
+                return
             v_obj = self._resolve_voice_obj(self.default_voice)
-            with self._lock:
-                _ = self.engine.infer(
-                    "Xin chào.",
-                    voice=v_obj,
-                    temperature=0.7,
-                    apply_watermark=False,
-                )
+            _ = self.engine.infer(
+                "Xin chào.",
+                voice=v_obj,
+                temperature=0.7,
+                apply_watermark=False,
+            )
         except Exception:
             pass
+        finally:
+            self._lock.release()
 
     def _load_voice_packs_from_disk(self) -> None:
         """Auto-load external voices_v3_turbo.json voice packs dropped in voice_packs/."""
@@ -438,7 +635,7 @@ class VieNeuProService:
                         continue
                     codes_raw = entry.get("codes")
                     codes_arr = (
-                        strip_encoder_pad_frame(np.asarray(codes_raw, dtype=np.int64))
+                        _strip_encoder_pad_frame(np.asarray(codes_raw, dtype=np.int64))
                         if codes_raw is not None and len(codes_raw) > 0
                         else None
                     )
@@ -587,6 +784,7 @@ class VieNeuProService:
                 "style": "tu_nhien",
             }
         if voice_id not in self.preset_obj_cache:
+            self._ensure_engine_ready()
             self.preset_obj_cache[voice_id] = (
                 self.engine.get_preset_voice(voice_id)
                 if hasattr(self.engine, "get_preset_voice")
@@ -694,9 +892,9 @@ class VieNeuProService:
             chunks = [wav[: min(len(wav), int(sr * 10.0))]]
         n_chunks = len(chunks)
 
+        self._ensure_engine_ready()
         prev_offline = os.environ.get("HF_HUB_OFFLINE")
-        if self._has_local_enroll_onnx():
-            os.environ["HF_HUB_OFFLINE"] = "1"
+        _set_hf_offline(self._has_local_enroll_onnx())
 
         speaker_emb: np.ndarray | None = None
         ref_codes: np.ndarray | None = None
@@ -801,10 +999,7 @@ class VieNeuProService:
             import gc
             gc.collect()
         finally:
-            if prev_offline is None:
-                os.environ.pop("HF_HUB_OFFLINE", None)
-            else:
-                os.environ["HF_HUB_OFFLINE"] = prev_offline
+            _set_hf_offline(prev_offline == "1")
 
         if speaker_emb is None:
             raise RuntimeError("Không thể trích xuất vector giọng nói từ file mẫu.")
@@ -913,15 +1108,31 @@ class VieNeuProService:
         return True
 
     def switch_precision(self, precision: str) -> dict[str, Any]:
+        self._ensure_engine_ready()
         prec = "int8" if precision.lower() == "int8" else "fp32"
         if prec == self.precision:
-            return {"precision": self.precision, "reloaded": False, "reload_sec": 0.0}
+            return {
+                "precision": self.precision,
+                "reloaded": False,
+                "reload_sec": 0.0,
+                "downloaded": False,
+            }
+        was_cached = self._has_local_onnx(prec)
         t0 = time.perf_counter()
-        with self._lock:
-            self._init_engine(prec)
-        self.settings["precision"] = prec
-        save_settings(self.settings)
-        return {"precision": self.precision, "reloaded": True, "reload_sec": round(time.perf_counter() - t0, 2)}
+        self.is_switching_precision = True
+        try:
+            with self._lock:
+                self._init_engine(prec)
+            self.settings["precision"] = prec
+            save_settings(self.settings)
+        finally:
+            self.is_switching_precision = False
+        return {
+            "precision": self.precision,
+            "reloaded": True,
+            "reload_sec": round(time.perf_counter() - t0, 2),
+            "downloaded": not was_cached,
+        }
 
     def update_dictionary(self, mapping: dict[str, str]) -> dict[str, str]:
         self.dictionary = save_dictionary(mapping)
@@ -1003,6 +1214,7 @@ class VieNeuProService:
                     "rtf": 0.0,
                 }
 
+        self._ensure_engine_ready()
         t0 = time.perf_counter()
         with self._lock:
             if ref_audio_path:
@@ -1090,6 +1302,8 @@ class VieNeuProService:
             def _cached_gen() -> Generator[bytes, None, None]:
                 arr = self._postprocess(cached, speed=spd, pitch=pit, do_normalize=do_norm)
                 if out_sr != self.sample_rate:
+                    import soxr
+
                     arr = soxr.resample(arr, self.sample_rate, out_sr, quality="HQ").astype(np.float32)
                 pcm16 = np.clip(arr * 32767.0, -32768, 32767).astype("<i2")
                 step = out_sr // 4
@@ -1099,6 +1313,7 @@ class VieNeuProService:
                     yield pcm16[i : i + step].tobytes()
             return _cached_gen(), meta
 
+        self._ensure_engine_ready()
         v_obj = self._resolve_voice_obj(voice_id)
         use_rc = ref_flag and (v_obj.get("codes") is not None if isinstance(v_obj, dict) else True)
         watermark = bool(self.settings.get("apply_watermark", False))
@@ -1106,6 +1321,9 @@ class VieNeuProService:
         def _live_gen() -> Generator[bytes, None, None]:
             collected_48k: list[np.ndarray] = []
             aborted = False
+            soxr_mod = None
+            if out_sr != self.sample_rate:
+                import soxr as soxr_mod
             with self._lock:
                 for chunk in self.engine.infer_stream(
                     cleaned,
@@ -1130,8 +1348,8 @@ class VieNeuProService:
                         else arr48
                     )
                     arr_out = (
-                        soxr.resample(arr_proc, self.sample_rate, out_sr, quality="HQ").astype(np.float32)
-                        if out_sr != self.sample_rate
+                        soxr_mod.resample(arr_proc, self.sample_rate, out_sr, quality="HQ").astype(np.float32)
+                        if soxr_mod is not None
                         else arr_proc
                     )
                     pcm16 = np.clip(arr_out * 32767.0, -32768, 32767).astype("<i2")

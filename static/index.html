@@ -926,7 +926,6 @@
         </button>
         <a class="top-link" href="/docs" target="_blank">API Docs</a>
         <button class="btn btn-ghost btn-sm" id="themeToggle" title="Đổi giao diện Sáng / Tối">Giao diện tối</button>
-        <button class="btn btn-ghost btn-sm" id="powerBtn" title="Tắt hoàn toàn phần mềm &amp; tiến trình nền">Tắt app</button>
       </div>
     </header>
 
@@ -1521,7 +1520,6 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
             <button id="copyLogsBtn" class="btn btn-secondary btn-sm">Sao chép log</button>
             <button id="clearLogsBtn" class="btn btn-ghost btn-sm">Xóa màn hình</button>
             <button id="restartSrvBtn" class="btn btn-ghost btn-sm">Khởi động lại</button>
-            <button id="shutdownSrvBtn" class="btn btn-danger btn-sm">Tắt phần mềm</button>
           </div>
           <span class="hint" id="consoleFileHint" style="font-family:var(--font-mono);font-size:0.75rem">logs/server.log</span>
         </div>
@@ -2096,9 +2094,20 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
 
       const totalVoices = h.total_voices || allVoicesCache.length;
       document.getElementById("voiceCountLabel").textContent = totalVoices;
-      precisionSelect.value = h.precision || "int8";
+      currentPrecision = h.precision || "int8";
+      fp32Cached = Boolean(h.fp32_cached);
+      precisionSelect.value = currentPrecision;
       const appVer = h.version ? `v${h.version}` : "";
-      engineBadge.textContent = `${(h.precision || "int8").toUpperCase()} · ${h.threads} luồng · ${totalVoices} giọng`;
+      if (h.engine_ready === false && h.engine_state === "loading") {
+        engineBadge.textContent = `Đang nạp động cơ ${currentPrecision.toUpperCase()}…`;
+        scheduleEngineReadyPoll();
+      } else if (h.engine_state === "error") {
+        engineBadge.textContent = "Lỗi nạp động cơ ONNX";
+        statusText.textContent = "Lỗi nạp động cơ: " + (h.engine_error || "Xem Nhật ký để biết chi tiết.");
+        statusText.className = "status err";
+      } else {
+        engineBadge.textContent = `${currentPrecision.toUpperCase()} · ${h.threads} luồng · ${totalVoices} giọng`;
+      }
       if (appVer && !document.getElementById("updateBtn").classList.contains("has-update")) {
         document.getElementById("updateBtnLabel").textContent = `${appVer} · Cập nhật`;
       }
@@ -2116,6 +2125,32 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
           </div>
         `).join("");
       }
+    }
+
+    let currentPrecision = "int8";
+    let fp32Cached = false;
+    let engineReadyPollTimer = null;
+
+    function scheduleEngineReadyPoll() {
+      if (engineReadyPollTimer) return;
+      engineReadyPollTimer = setTimeout(async () => {
+        engineReadyPollTimer = null;
+        try {
+          const res = await fetch("/health", { cache: "no-store" });
+          if (!res.ok) {
+            scheduleEngineReadyPoll();
+            return;
+          }
+          const h = await res.json();
+          if (h.engine_ready === false && h.engine_state === "loading") {
+            scheduleEngineReadyPoll();
+          } else {
+            await refreshHealthAndVoices(true);
+          }
+        } catch {
+          scheduleEngineReadyPoll();
+        }
+      }, 450);
     }
 
     async function refreshDictionary() {
@@ -2184,9 +2219,14 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
 
     precisionSelect.addEventListener("change", async () => {
       const target = precisionSelect.value;
+      const prev = currentPrecision;
       setStudioBusy(true);
       stopBtn.disabled = true;
-      statusText.textContent = `Đang chuyển sang ${target.toUpperCase()}...`;
+      if (target === "fp32" && !fp32Cached) {
+        statusText.textContent = "Đang tải bộ trọng số FP32 lần đầu từ Hugging Face (~500 MB) và nạp vào máy, vui lòng chờ...";
+      } else {
+        statusText.textContent = `Đang chuyển sang ${target.toUpperCase()}...`;
+      }
       statusText.className = "status";
       try {
         const res = await fetch("/v1/switch-precision", {
@@ -2194,12 +2234,20 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ precision: target })
         });
-        if (!res.ok) throw new Error(await res.text());
+        if (!res.ok) {
+          let errText = await res.text();
+          try {
+            const parsed = JSON.parse(errText);
+            if (parsed && parsed.detail) errText = parsed.detail;
+          } catch {}
+          throw new Error(errText || `HTTP ${res.status}`);
+        }
         const d = await res.json();
         await refreshHealthAndVoices(true);
         statusText.textContent = `Đã chuyển sang ${d.precision.toUpperCase()} (${d.reload_sec}s)`;
         statusText.className = "status ok";
       } catch (err) {
+        precisionSelect.value = prev;
         statusText.textContent = "Lỗi đổi model: " + err.message;
         statusText.className = "status err";
       } finally {
@@ -3297,7 +3345,6 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     const consoleMeta = document.getElementById("consoleMeta");
     const consoleFileHint = document.getElementById("consoleFileHint");
     const consoleStatus = document.getElementById("consoleStatus");
-    const powerBtn = document.getElementById("powerBtn");
 
     let consoleEntries = [];
     let consoleLastSeq = 0;
@@ -3440,25 +3487,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       }
     }
 
-    async function triggerShutdownApp() {
-      if (!confirm("Bạn muốn tắt hoàn toàn VieNeu-TTS Pro (cả tiến trình nền)?")) return;
-      try {
-        await fetch("/v1/system/shutdown", { method: "POST" });
-      } catch {}
-      document.body.innerHTML = `
-        <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;padding:24px;text-align:center">
-          <div>
-            <h2 style="margin:0 0 8px">VieNeu-TTS Pro đã tắt an toàn</h2>
-            <p style="color:#71717a;margin:0">Bạn có thể đóng cửa sổ này. Mở lại bằng <strong>VieNeu-TTS Pro.vbs</strong> hoặc lối tắt Desktop bất cứ lúc nào.</p>
-          </div>
-        </div>
-      `;
-      setTimeout(() => { try { window.close(); } catch {} }, 600);
-    }
-
     document.getElementById("restartSrvBtn").addEventListener("click", triggerRestartApp);
-    document.getElementById("shutdownSrvBtn").addEventListener("click", triggerShutdownApp);
-    powerBtn.addEventListener("click", triggerShutdownApp);
 
     // ---------- Desktop App Auto-Cleanup Heartbeat & Window Close Beacon ----------
     const appClientId = "ui_" + Math.random().toString(36).slice(2) + "_" + Date.now().toString(36);
@@ -3500,6 +3529,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     });
     window.addEventListener("pagehide", sendClientBye);
     window.addEventListener("beforeunload", sendClientBye);
+    window.addEventListener("unload", sendClientBye);
 
     // Initial load
     Promise.all([refreshHealthAndVoices(false), refreshDictionary()])
