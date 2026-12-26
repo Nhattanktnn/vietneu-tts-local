@@ -17,8 +17,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
+from log_buffer import install_log_capture, store as log_store
 from tts_service import DEFAULT_PREVIEW_TEXT, VieNeuProService, encode_audio
 from updater import (
+    RESTART_EXIT_CODE,
     check_for_update,
     get_local_version_info,
     get_update_state,
@@ -26,6 +28,8 @@ from updater import (
     save_github_token,
     start_update,
 )
+
+install_log_capture()
 
 STATIC_DIR = Path(__file__).parent / "static"
 FAVICON_SVG = (
@@ -91,7 +95,16 @@ def _job_public(job: dict[str, Any]) -> dict[str, Any]:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global service
+    # Re-attach after uvicorn initializes its own loggers so all HTTP access/error logs are captured
+    install_log_capture()
+    log_store.append("VieNeu-TTS Pro đang khởi tạo động cơ ONNX CPU...", level="INFO", source="server")
     service = VieNeuProService()
+    log_store.append(
+        f"Sẵn sàng! ({service.precision.upper()} · {service.threads} luồng · "
+        f"{len(service.preset_voices) + len(service.pack_voices) + len(service.custom_voices)} giọng)",
+        level="INFO",
+        source="server",
+    )
     yield
 
 
@@ -510,6 +523,60 @@ def api_apply_update(
     _require_localhost(request)
     _check_api_key(authorization, x_api_key)
     return start_update(force=req.force)
+
+
+# ---------- System Console Logs & Power Controls (Localhost only) ----------
+@app.get("/v1/system/logs")
+def api_get_system_logs(request: Request, since: int = 0):
+    _require_localhost(request)
+    data = log_store.get_entries(since=max(0, int(since)))
+    data["pid"] = os.getpid()
+    data["app_mode"] = os.environ.get("VIENEU_APP_MODE") == "1"
+    data["supervised"] = os.environ.get("VIENEU_SUPERVISED") == "1"
+    return data
+
+
+@app.delete("/v1/system/logs")
+def api_clear_system_logs(request: Request):
+    _require_localhost(request)
+    log_store.clear()
+    return {"status": "ok"}
+
+
+@app.post("/v1/system/restart")
+def api_restart_server(
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _require_localhost(request)
+    _check_api_key(authorization, x_api_key)
+    log_store.append("Người dùng yêu cầu khởi động lại server...", level="INFO", source="system")
+
+    def _do_restart() -> None:
+        time.sleep(0.6)
+        os._exit(RESTART_EXIT_CODE)
+
+    threading.Thread(target=_do_restart, daemon=True).start()
+    return {"status": "restarting", "supervised": os.environ.get("VIENEU_SUPERVISED") == "1"}
+
+
+@app.post("/v1/system/shutdown")
+def api_shutdown_server(
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
+):
+    _require_localhost(request)
+    _check_api_key(authorization, x_api_key)
+    log_store.append("Người dùng yêu cầu tắt phần mềm VieNeu-TTS Pro.", level="INFO", source="system")
+
+    def _do_exit() -> None:
+        time.sleep(0.5)
+        os._exit(0)
+
+    threading.Thread(target=_do_exit, daemon=True).start()
+    return {"status": "shutting_down"}
 
 
 @app.post("/v1/voices/blend")

@@ -4,10 +4,11 @@ Studio & API tổng hợp giọng nói tiếng Việt (+ tiếng Anh) chạy thu
 
 ## Cách 1: Tải bản chạy ngay không cần cài Python (Khuyên dùng cho Windows)
 1. Vào mục **[Releases](https://github.com/Nhattanktnn/vietneu-tts-local/releases)** ở cột bên phải GitHub.
-2. Tải file **`VieNeu-TTS-v3Turbo-Pro-Portable-Win64_V6.zip`** (~310 MB — đã nhúng sẵn Python 3.14, thư viện ONNX tối giản, model `INT8` offline và **129 giọng tiếng Việt**).
-3. Giải nén ra thư mục **ngoài OneDrive** (ví dụ `D:\VieNeu-TTS-Pro\`) rồi nhấp đúp **`start.bat`**.
+2. Tải file **`VieNeu-TTS-v3Turbo-Pro-Portable-Win64_V6.4.zip`** (~310 MB — đã nhúng sẵn Python 3.14, thư viện ONNX tối giản, model `INT8` offline và **129 giọng tiếng Việt**).
+3. Giải nén thư mục **`VieNeu-TTS-Pro`** ra ổ đĩa **ngoài OneDrive** (ví dụ `D:\VieNeu-TTS-Pro\`) rồi nhấp đúp **`VieNeu-TTS Pro.vbs`** (hoặc chạy **`Tao-Loi-Tat-Desktop.vbs`** để ghim lối tắt ra Desktop — mở cửa sổ ứng dụng riêng, **không hiện CMD đen**).
 
 ## Tính năng chính
+- **Chế độ Desktop App chuyên nghiệp (không hiện CMD đen):** mở thẳng cửa sổ ứng dụng riêng (không thanh địa chỉ/tab trình duyệt), có màn hình khởi động nhanh, nút **Nhật ký (Live Console)** theo dõi toàn bộ log hệ thống ngay trong giao diện và nút **Tắt app / Khởi động lại**.
 - **129 giọng tiếng Việt sẵn có (100% offline):** gồm **25 giọng gốc VieNeu** (Bắc–Trung–Nam) + **104 giọng cộng đồng** (`voice_packs/community_vi_pack.json`, nhiều sắc thái *mặc định / Hào hứng / Điềm tĩnh*, hỗ trợ thả thêm mọi file `*.json` vào `voice_packs/`).
 - **Clone giọng từ toàn bộ file > 1 phút & Trộn 2 giọng (Voice Blender):** hỗ trợ mọi định dạng (`WAV/MP3/M4A/OGG/FLAC/WebM/MP4`), phân tích toàn bộ bản ghi để giữ âm sắc & nhấn nhá tự nhiên, lưu cục bộ siêu nhẹ (~20 KB/giọng), có thanh tiến trình + thu âm Micro trực tiếp.
 - **Tự động cập nhật 1 chạm trên giao diện:** kiểm tra và cài đặt bản phát hành mới nhất từ GitHub Releases, tự khởi động lại và giữ nguyên 100% `python/`, `models/`, `custom_voices/`, `settings.json`, `dictionary.json`.

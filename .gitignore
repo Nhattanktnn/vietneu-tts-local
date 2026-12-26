@@ -13,6 +13,8 @@ __pycache__/
 cache/*.pcm
 cache/*.tmp
 cache/previews/
+cache/app_profile/
+logs/
 custom_voices/*.npz
 custom_voices/*.json
 

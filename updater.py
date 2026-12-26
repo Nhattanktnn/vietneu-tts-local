@@ -30,6 +30,7 @@ PROTECTED_TOP_DIRS = frozenset(
         "models",
         "custom_voices",
         "cache",
+        "logs",
         "_backup_update",
         ".git",
         ".venv",

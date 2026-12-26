@@ -869,6 +869,40 @@
       display: none;
     }
     .file-meta-bar.show { display: block; }
+    .console-modal-box {
+      max-width: 820px;
+    }
+    .console-term {
+      background: #0d1117;
+      color: #d1d5db;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      border-radius: var(--radius-sm);
+      border: 1px solid #27272a;
+      padding: 12px 14px;
+      height: 360px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-line { display: flex; gap: 8px; padding: 1px 0; }
+    .log-ts { color: #6b7280; flex-shrink: 0; user-select: none; }
+    .log-lvl { font-weight: 600; flex-shrink: 0; min-width: 48px; }
+    .log-lvl.INFO { color: #60a5fa; }
+    .log-lvl.WARNING { color: #fbbf24; }
+    .log-lvl.ERROR { color: #f87171; }
+    .log-msg { color: #e5e7eb; flex: 1; }
+    .log-line.ERROR .log-msg { color: #fecaca; }
+    .log-line.WARNING .log-msg { color: #fde68a; }
+    .err-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      display: none;
+    }
+    .has-err .err-dot { display: inline-block; }
   </style>
 </head>
 <body>
@@ -882,14 +916,17 @@
         </div>
       </div>
       <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm update-btn" id="consoleBtn" title="Xem nhật ký hệ thống trực tiếp (thay thế cửa sổ CMD)">
+          <span class="err-dot"></span>
+          <span>Nhật ký</span>
+        </button>
         <button class="btn btn-ghost btn-sm update-btn" id="updateBtn" title="Kiểm tra &amp; cập nhật phiên bản mới từ GitHub">
           <span class="update-dot"></span>
           <span id="updateBtnLabel">Cập nhật</span>
         </button>
         <a class="top-link" href="/docs" target="_blank">API Docs</a>
-        <a class="top-link" href="/v1/voices" target="_blank">Voices JSON</a>
-        <a class="top-link" href="/health" target="_blank">Health</a>
         <button class="btn btn-ghost btn-sm" id="themeToggle" title="Đổi giao diện Sáng / Tối">Giao diện tối</button>
+        <button class="btn btn-ghost btn-sm" id="powerBtn" title="Tắt hoàn toàn phần mềm &amp; tiến trình nền">Tắt app</button>
       </div>
     </header>
 
@@ -1452,6 +1489,43 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
             </div>
           </div>
         </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE SYSTEM CONSOLE MODAL (Replaces black CMD window) -->
+  <div class="modal-backdrop" id="consoleModal" role="dialog" aria-modal="true">
+    <div class="modal console-modal-box">
+      <div class="modal-head">
+        <div>
+          <h3>Nhật ký hệ thống (Live Console)</h3>
+          <div class="hint" id="consoleMeta">Theo dõi trực tiếp mọi yêu cầu API, tiến trình ONNX và cảnh báo mà không cần cửa sổ CMD</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="closeConsoleModal">Đóng</button>
+      </div>
+      <div class="modal-body" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="consoleFilter" type="text" placeholder="Lọc theo từ khóa (VD: /v1/tts, ERROR, clone...)" style="flex:1;min-width:180px" />
+          <select id="consoleLevel" style="width:auto">
+            <option value="ALL">Mọi mức độ</option>
+            <option value="WARN">Cảnh báo &amp; Lỗi</option>
+            <option value="ERROR">Chỉ lỗi</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.82rem;cursor:pointer;white-space:nowrap">
+            <input type="checkbox" id="consoleAutoScroll" checked /> Tự cuộn
+          </label>
+        </div>
+        <div class="console-term" id="consoleTerm">Đang tải nhật ký hệ thống...</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="copyLogsBtn" class="btn btn-secondary btn-sm">Sao chép log</button>
+            <button id="clearLogsBtn" class="btn btn-ghost btn-sm">Xóa màn hình</button>
+            <button id="restartSrvBtn" class="btn btn-ghost btn-sm">Khởi động lại</button>
+            <button id="shutdownSrvBtn" class="btn btn-danger btn-sm">Tắt phần mềm</button>
+          </div>
+          <span class="hint" id="consoleFileHint" style="font-family:var(--font-mono);font-size:0.75rem">logs/server.log</span>
+        </div>
+        <span class="status" id="consoleStatus"></span>
       </div>
     </div>
   </div>
@@ -3212,10 +3286,185 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       }
     });
 
+    // ---------- Live System Console & Power Controls (No CMD needed) ----------
+    const consoleBtn = document.getElementById("consoleBtn");
+    const consoleModal = document.getElementById("consoleModal");
+    const closeConsoleModal = document.getElementById("closeConsoleModal");
+    const consoleTerm = document.getElementById("consoleTerm");
+    const consoleFilter = document.getElementById("consoleFilter");
+    const consoleLevel = document.getElementById("consoleLevel");
+    const consoleAutoScroll = document.getElementById("consoleAutoScroll");
+    const consoleMeta = document.getElementById("consoleMeta");
+    const consoleFileHint = document.getElementById("consoleFileHint");
+    const consoleStatus = document.getElementById("consoleStatus");
+    const powerBtn = document.getElementById("powerBtn");
+
+    let consoleEntries = [];
+    let consoleLastSeq = 0;
+    let consolePollId = null;
+
+    function escLogHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function fmtUptime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      return h > 0 ? `${h}g ${m}p ${r}s` : (m > 0 ? `${m}p ${r}s` : `${r}s`);
+    }
+
+    function renderConsoleLines() {
+      const q = (consoleFilter.value || "").trim().toLowerCase();
+      const lvl = consoleLevel.value || "ALL";
+      const filtered = consoleEntries.filter(e => {
+        if (lvl === "ERROR" && e.level !== "ERROR") return false;
+        if (lvl === "WARN" && e.level !== "WARNING" && e.level !== "ERROR") return false;
+        if (q && !String(e.text || "").toLowerCase().includes(q) && !String(e.level || "").toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        consoleTerm.innerHTML = `<div style="color:#6b7280">Chưa có dòng nhật ký nào khớp bộ lọc.</div>`;
+        return;
+      }
+      consoleTerm.innerHTML = filtered.map(e =>
+        `<div class="log-line ${e.level}"><span class="log-ts">${escLogHtml(e.ts)}</span><span class="log-lvl ${e.level}">${escLogHtml(e.level)}</span><span class="log-msg">${escLogHtml(e.text)}</span></div>`
+      ).join("");
+      if (consoleAutoScroll.checked) {
+        consoleTerm.scrollTop = consoleTerm.scrollHeight;
+      }
+    }
+
+    async function pollSystemLogs() {
+      try {
+        const res = await fetch(`/v1/system/logs?since=${consoleLastSeq}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const incoming = data.entries || [];
+        if (incoming.length > 0) {
+          consoleEntries.push(...incoming);
+          if (consoleEntries.length > 600) {
+            consoleEntries = consoleEntries.slice(consoleEntries.length - 600);
+          }
+          consoleLastSeq = data.latest_seq || consoleLastSeq;
+          if (incoming.some(e => e.level === "ERROR") && !consoleModal.classList.contains("open")) {
+            consoleBtn.classList.add("has-err");
+          }
+          if (consoleModal.classList.contains("open")) {
+            renderConsoleLines();
+          }
+        }
+        if (consoleModal.classList.contains("open")) {
+          const modeTxt = data.app_mode ? "Desktop App" : "Console";
+          consoleMeta.textContent = `PID ${data.pid || "?"} · Chế độ: ${modeTxt} · Đã chạy: ${fmtUptime(data.uptime_sec)} · ${consoleEntries.length} dòng`;
+          if (data.log_file) consoleFileHint.textContent = data.log_file;
+        }
+      } catch {}
+    }
+
+    function openConsoleModal() {
+      consoleBtn.classList.remove("has-err");
+      consoleModal.classList.add("open");
+      consoleStatus.textContent = "";
+      renderConsoleLines();
+      pollSystemLogs();
+      if (!consolePollId) {
+        consolePollId = setInterval(pollSystemLogs, 1000);
+      }
+    }
+
+    function closeConsoleModalFn() {
+      consoleModal.classList.remove("open");
+      if (consolePollId) {
+        clearInterval(consolePollId);
+        consolePollId = null;
+      }
+    }
+
+    consoleBtn.addEventListener("click", openConsoleModal);
+    closeConsoleModal.addEventListener("click", closeConsoleModalFn);
+    consoleModal.addEventListener("click", (e) => {
+      if (e.target === consoleModal) closeConsoleModalFn();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && consoleModal.classList.contains("open")) closeConsoleModalFn();
+    });
+    consoleFilter.addEventListener("input", renderConsoleLines);
+    consoleLevel.addEventListener("change", renderConsoleLines);
+
+    document.getElementById("copyLogsBtn").addEventListener("click", async () => {
+      const txt = consoleEntries.map(e => `[${e.ts}] [${e.level}] ${e.text}`).join("\n");
+      try {
+        await navigator.clipboard.writeText(txt);
+        consoleStatus.textContent = `Đã sao chép ${consoleEntries.length} dòng nhật ký vào Clipboard.`;
+        consoleStatus.className = "status ok";
+      } catch {
+        consoleStatus.textContent = "Không thể truy cập Clipboard — bạn có thể bôi đen trực tiếp trong khung log.";
+        consoleStatus.className = "status err";
+      }
+    });
+
+    document.getElementById("clearLogsBtn").addEventListener("click", async () => {
+      await fetch("/v1/system/logs", { method: "DELETE" }).catch(() => {});
+      consoleEntries = [];
+      renderConsoleLines();
+      consoleStatus.textContent = "Đã xóa màn hình nhật ký (file logs/server.log trên đĩa vẫn được giữ nguyên).";
+      consoleStatus.className = "status ok";
+    });
+
+    async function triggerRestartApp() {
+      consoleStatus.textContent = "Đang khởi động lại server...";
+      consoleStatus.className = "status";
+      try {
+        await fetch("/v1/system/restart", { method: "POST" });
+        await new Promise(r => setTimeout(r, 2000));
+        for (let i = 0; i < 25; i++) {
+          try {
+            const h = await fetch("/health", { cache: "no-store" });
+            if (h.ok) {
+              window.location.reload();
+              return;
+            }
+          } catch {}
+          consoleStatus.textContent = `Đang chờ server khởi động lại... (${i + 1}s)`;
+          await new Promise(r => setTimeout(r, 1000));
+        }
+        consoleStatus.textContent = "Server đã dừng — hãy mở lại VieNeu-TTS Pro.";
+      } catch (err) {
+        consoleStatus.textContent = "Lỗi khởi động lại: " + err.message;
+        consoleStatus.className = "status err";
+      }
+    }
+
+    async function triggerShutdownApp() {
+      if (!confirm("Bạn muốn tắt hoàn toàn VieNeu-TTS Pro (cả tiến trình nền)?")) return;
+      try {
+        await fetch("/v1/system/shutdown", { method: "POST" });
+      } catch {}
+      document.body.innerHTML = `
+        <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;padding:24px;text-align:center">
+          <div>
+            <h2 style="margin:0 0 8px">VieNeu-TTS Pro đã tắt an toàn</h2>
+            <p style="color:#71717a;margin:0">Bạn có thể đóng cửa sổ này. Mở lại bằng <strong>VieNeu-TTS Pro.vbs</strong> hoặc lối tắt Desktop bất cứ lúc nào.</p>
+          </div>
+        </div>
+      `;
+      setTimeout(() => { try { window.close(); } catch {} }, 600);
+    }
+
+    document.getElementById("restartSrvBtn").addEventListener("click", triggerRestartApp);
+    document.getElementById("shutdownSrvBtn").addEventListener("click", triggerShutdownApp);
+    powerBtn.addEventListener("click", triggerShutdownApp);
+
     // Initial load
     Promise.all([refreshHealthAndVoices(false), refreshDictionary()])
       .then(() => {
         setTimeout(() => checkUpdates(true), 1200);
+        setTimeout(() => pollSystemLogs(), 1800);
       })
       .catch(() => {
         statusText.textContent = "Không kết nối được tới server.";
