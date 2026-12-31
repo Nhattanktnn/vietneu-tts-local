@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
 import threading
 import time
@@ -13,6 +14,14 @@ LOGS_DIR = BASE_DIR / "logs"
 LOG_FILE = LOGS_DIR / "server.log"
 MAX_ENTRIES = 600
 MAX_LOG_FILE_BYTES = 2 * 1024 * 1024  # 2 MB
+
+_ANSI_ESCAPE_RE = re.compile(r"\x1b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])")
+_CTRL_CHAR_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def strip_ansi(text: str) -> str:
+    """Remove ANSI escape sequences and non-printable control characters."""
+    return _CTRL_CHAR_RE.sub("", _ANSI_ESCAPE_RE.sub("", text))
 
 
 class _LogStore:
@@ -43,7 +52,7 @@ class _LogStore:
         return self._file_fh
 
     def append(self, text: str, *, level: str = "INFO", source: str = "app") -> None:
-        clean = text.rstrip("\r\n")
+        clean = strip_ansi(text).rstrip("\r\n")
         if not clean.strip():
             return
         # Keep Live Console clean by suppressing routine UI keep-alive heartbeat access logs

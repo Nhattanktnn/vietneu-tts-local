@@ -74,7 +74,8 @@ def _wsola_time_stretch(audio: np.ndarray, rate: float, sr: int = 48000) -> np.n
     w_sum = w_sum[:valid_len]
     mask = w_sum > 1e-4
     y[mask] /= w_sum[mask]
-    return np.clip(y, -1.0, 1.0).astype(np.float32, copy=False)
+    np.clip(y, -1.0, 1.0, out=y)
+    return y
 
 
 def apply_speed(audio: np.ndarray, speed: float = 1.0, sr: int = 48000) -> np.ndarray:
@@ -109,8 +110,12 @@ def apply_speed_and_pitch(
     # Combine speed and pitch compensation into one WSOLA pass, then resample for pitch
     combined_rate = float(np.clip(spd / pitch_factor, 0.4, 2.5))
     stretched = _wsola_time_stretch(arr, rate=combined_rate, sr=sr) if abs(combined_rate - 1.0) >= 0.01 else arr
-    shifted = soxr.resample(stretched, int(round(sr * pitch_factor)), sr, quality="HQ")
-    return np.clip(np.asarray(shifted, dtype=np.float32).reshape(-1), -1.0, 1.0)
+    shifted = np.asarray(
+        soxr.resample(stretched, int(round(sr * pitch_factor)), sr, quality="HQ"),
+        dtype=np.float32,
+    ).reshape(-1)
+    np.clip(shifted, -1.0, 1.0, out=shifted)
+    return shifted
 
 
 def normalize_loudness(
@@ -141,7 +146,8 @@ def normalize_loudness(
         gain = peak_limit / peak
 
     out = arr * np.float32(gain)
-    return np.clip(out, -1.0, 1.0).astype(np.float32, copy=False)
+    np.clip(out, -1.0, 1.0, out=out)
+    return out
 
 
 def apply_edge_fade(audio: np.ndarray, sr: int, fade_ms: float = 5.0) -> np.ndarray:

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import hmac
+import json
 import os
 import tempfile
 import threading
@@ -41,9 +43,34 @@ FAVICON_SVG = (
 service: VieNeuProService | None = None
 
 # Lightweight in-memory job registry for progress-tracked SRT / Dialogue / Long-text synthesis
-MAX_JOBS = 20
+MAX_JOBS = 12
+MAX_JOB_AUDIO_BYTES = 80 * 1024 * 1024  # 80 MB total audio payload budget across cached jobs
+JOB_AUDIO_TTL_SEC = 15 * 60.0           # Release audio payloads older than 15 minutes
 jobs_lock = threading.Lock()
 jobs: OrderedDict[str, dict[str, Any]] = OrderedDict()
+
+
+def _prune_job_payloads(keep_job_id: str | None = None) -> None:
+    """Release audio_bytes from expired or oldest completed jobs so long sessions don't leak RAM."""
+    now = time.monotonic()
+    with jobs_lock:
+        while len(jobs) > MAX_JOBS:
+            jobs.popitem(last=False)
+        for jid, j in jobs.items():
+            if jid == keep_job_id or not j.get("audio_bytes"):
+                continue
+            finished_at = j.get("finished_at")
+            if finished_at is not None and (now - finished_at) > JOB_AUDIO_TTL_SEC:
+                j["audio_bytes"] = None
+        total_bytes = sum(len(j["audio_bytes"]) for j in jobs.values() if j.get("audio_bytes"))
+        if total_bytes > MAX_JOB_AUDIO_BYTES:
+            for jid, j in jobs.items():
+                if total_bytes <= MAX_JOB_AUDIO_BYTES:
+                    break
+                if jid == keep_job_id or not j.get("audio_bytes"):
+                    continue
+                total_bytes -= len(j["audio_bytes"])
+                j["audio_bytes"] = None
 
 
 def _create_job(kind: str, fmt: str, filename: str) -> dict[str, Any]:
@@ -63,13 +90,13 @@ def _create_job(kind: str, fmt: str, filename: str) -> dict[str, Any]:
         "audio_bytes": None,
         "meta": {},
         "started_at": time.perf_counter(),
+        "finished_at": None,
         "elapsed_sec": 0.0,
         "cancel_event": threading.Event(),
     }
     with jobs_lock:
         jobs[job_id] = job
-        while len(jobs) > MAX_JOBS:
-            jobs.popitem(last=False)
+    _prune_job_payloads(keep_job_id=job_id)
     return job
 
 
@@ -636,21 +663,23 @@ def api_restart_server(
     return {"status": "restarting", "supervised": os.environ.get("VIENEU_SUPERVISED") == "1"}
 
 
+async def _extract_client_id(request: Request) -> str:
+    try:
+        raw = await request.body()
+        if raw:
+            data = json.loads(raw.decode("utf-8", errors="ignore"))
+            if isinstance(data, dict) and data.get("client_id"):
+                return str(data["client_id"])[:64]
+    except Exception:
+        pass
+    return "default"
+
+
 @app.post("/v1/system/heartbeat")
 async def api_client_heartbeat(request: Request):
     global _ever_had_client, _bye_deadline, _last_client_activity
     _require_localhost(request)
-    cid = "default"
-    try:
-        raw = await request.body()
-        if raw:
-            import json
-
-            data = json.loads(raw.decode("utf-8", errors="ignore"))
-            if isinstance(data, dict) and data.get("client_id"):
-                cid = str(data["client_id"])[:64]
-    except Exception:
-        pass
+    cid = await _extract_client_id(request)
     now = time.monotonic()
     with _clients_lock:
         _active_clients[cid] = now
@@ -664,17 +693,7 @@ async def api_client_heartbeat(request: Request):
 async def api_client_bye(request: Request):
     global _bye_deadline, _last_client_activity
     _require_localhost(request)
-    cid = "default"
-    try:
-        raw = await request.body()
-        if raw:
-            import json
-
-            data = json.loads(raw.decode("utf-8", errors="ignore"))
-            if isinstance(data, dict) and data.get("client_id"):
-                cid = str(data["client_id"])[:64]
-    except Exception:
-        pass
+    cid = await _extract_client_id(request)
     now = time.monotonic()
     with _clients_lock:
         _active_clients.pop(cid, None)
@@ -786,6 +805,19 @@ def clear_cache(
     return {"status": "ok", "removed": removed}
 
 
+def _audio_response_headers(meta: dict[str, Any], out_sr: int, filename: str) -> dict[str, str]:
+    return {
+        "Content-Disposition": f'inline; filename="{filename}"',
+        "X-Voice": meta["voice"].encode("ascii", "ignore").decode("ascii") or "preset",
+        "X-Sample-Rate": str(out_sr),
+        "X-Precision": meta["precision"],
+        "X-Cache": meta["cache"],
+        "X-Generation-Time-Ms": f"{meta['gen_sec'] * 1000:.1f}",
+        "X-Audio-Duration-Sec": f"{meta['dur_sec']:.2f}",
+        "X-RTF": f"{meta['rtf']:.3f}",
+    }
+
+
 @app.post("/v1/tts")
 def tts_endpoint(
     req: TTSRequest,
@@ -814,20 +846,12 @@ def tts_endpoint(
 
     target_sr = req.sample_rate or int(svc.settings.get("output_sample_rate", 48000))
     payload, media_type, out_sr = encode_audio(audio, svc.sample_rate, target_sr=target_sr, fmt=req.format)
+    del audio
     ext = "ogg" if req.format in ("ogg", "opus") else req.format
     return Response(
         content=payload,
         media_type=media_type,
-        headers={
-            "Content-Disposition": f'inline; filename="vieneu_pro.{ext}"',
-            "X-Voice": meta["voice"].encode("ascii", "ignore").decode("ascii") or "preset",
-            "X-Sample-Rate": str(out_sr),
-            "X-Precision": meta["precision"],
-            "X-Cache": meta["cache"],
-            "X-Generation-Time-Ms": f"{meta['gen_sec'] * 1000:.1f}",
-            "X-Audio-Duration-Sec": f"{meta['dur_sec']:.2f}",
-            "X-RTF": f"{meta['rtf']:.3f}",
-        },
+        headers=_audio_response_headers(meta, out_sr, f"vieneu_pro.{ext}"),
     )
 
 
@@ -903,20 +927,12 @@ def openai_speech_endpoint(
 
     target_sr = int(svc.settings.get("output_sample_rate", 48000))
     payload, media_type, out_sr = encode_audio(audio, svc.sample_rate, target_sr=target_sr, fmt=fmt)
+    del audio
     ext = "ogg" if fmt in ("ogg", "opus") else fmt
     return Response(
         content=payload,
         media_type=media_type,
-        headers={
-            "Content-Disposition": f'inline; filename="speech.{ext}"',
-            "X-Voice": meta["voice"].encode("ascii", "ignore").decode("ascii") or "preset",
-            "X-Sample-Rate": str(out_sr),
-            "X-Precision": meta["precision"],
-            "X-Cache": meta["cache"],
-            "X-Generation-Time-Ms": f"{meta['gen_sec'] * 1000:.1f}",
-            "X-Audio-Duration-Sec": f"{meta['dur_sec']:.2f}",
-            "X-RTF": f"{meta['rtf']:.3f}",
-        },
+        headers=_audio_response_headers(meta, out_sr, f"speech.{ext}"),
     )
 
 
@@ -933,6 +949,7 @@ def _run_job_thread(job: dict[str, Any], worker_fn, fmt: str, sample_rate: int) 
     try:
         audio, meta = worker_fn(on_progress, job["cancel_event"])
         payload, media_type, out_sr = encode_audio(audio, svc.sample_rate, target_sr=sample_rate, fmt=fmt)
+        del audio
         job["audio_bytes"] = payload
         job["media_type"] = media_type
         job["meta"] = {**meta, "sample_rate": out_sr}
@@ -947,7 +964,10 @@ def _run_job_thread(job: dict[str, Any], worker_fn, fmt: str, sample_rate: int) 
         job["error"] = str(exc)
         job["message"] = f"Lỗi: {exc}"
     finally:
+        job["finished_at"] = time.monotonic()
         job["elapsed_sec"] = round(time.perf_counter() - job["started_at"], 2)
+        _prune_job_payloads(keep_job_id=job["id"])
+        gc.collect()
 
 
 @app.post("/v1/jobs/srt")

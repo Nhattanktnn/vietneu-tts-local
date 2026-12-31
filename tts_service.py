@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gc
 import hashlib
 import importlib.util
 import io
@@ -525,12 +526,24 @@ class VieNeuProService:
         has_enc = codec_snaps.exists() and any((s / "moss_audio_tokenizer_encode.onnx").exists() for s in codec_snaps.iterdir() if s.is_dir())
         return has_spk and has_enc
 
+    def _prefetch_onnx_weights(self, precision: str) -> None:
+        """Download ONNX weights to local cache while keeping the active engine intact on failure."""
+        try:
+            from huggingface_hub import hf_hub_download
+        except ImportError:
+            return
+        sub = "onnx_int8" if precision == "int8" else "onnx_update"
+        repo = "pnnbao-ump/VieNeu-TTS-v3-Turbo"
+        for fn in _REQUIRED_ONNX_GRAPH_FILES:
+            hf_hub_download(repo, fn, repo_type="model", subfolder=sub)
+
     def _init_engine(self, precision: str) -> None:
         _sync_hf_cache_env()
 
         prec = "int8" if str(precision).lower() == "int8" else "fp32"
         has_local = self._has_local_onnx(prec)
         prev_offline = os.environ.get("HF_HUB_OFFLINE")
+        prev_prec = self.precision if self.engine is not None else None
 
         # Skip 15+ HF Hub ETag network checks when weights exist locally;
         # when missing (e.g. first switch INT8 -> FP32), explicitly unlock online mode in huggingface_hub!
@@ -548,12 +561,39 @@ class VieNeuProService:
                 )
             except Exception:
                 pass
+            if prev_prec is not None:
+                try:
+                    self._prefetch_onnx_weights(prec)
+                    has_local = self._has_local_onnx(prec)
+                    if has_local:
+                        _set_hf_offline(True)
+                except Exception:
+                    _set_hf_offline(prev_offline == "1")
+                    raise
 
         threads = _resolve_threads(self.settings.get("threads", "auto"))
+        released_old = False
+        # Release old ONNX sessions BEFORE allocating new ones once target weights are local (avoids 2x peak RAM spike)
+        if prev_prec is not None and has_local:
+            self.engine = None
+            self.preset_obj_cache.clear()
+            gc.collect()
+            released_old = True
+
         try:
             from vieneu import Vieneu
 
             eng = Vieneu(precision=prec, threads=threads)
+        except Exception:
+            if released_old and prev_prec is not None:
+                try:
+                    _set_hf_offline(self._has_local_onnx(prev_prec))
+                    from vieneu import Vieneu
+
+                    self.engine = Vieneu(precision=prev_prec, threads=self.threads)
+                except Exception:
+                    pass
+            raise
         finally:
             _set_hf_offline(prev_offline == "1")
 
@@ -583,6 +623,7 @@ class VieNeuProService:
                 **meta,
             })
 
+        old_eng = self.engine
         self.engine = eng
         self.precision = prec
         self.threads = threads
@@ -590,6 +631,9 @@ class VieNeuProService:
         self.preset_voices = parsed
         self.preset_id_set = {v["id"] for v in parsed}
         self.preset_obj_cache = {}
+        if old_eng is not None:
+            del old_eng
+            gc.collect()
 
         if self.default_voice not in self.preset_id_set and self.default_voice not in self.custom_voices:
             if "Mai Anh" in self.preset_id_set:
@@ -671,9 +715,9 @@ class VieNeuProService:
                 npz_path = CUSTOM_VOICES_DIR / f"{vid}.npz"
                 if not npz_path.exists():
                     continue
-                z = np.load(npz_path)
-                emb = z["speaker_emb"].astype(np.float32) if "speaker_emb" in z else None
-                codes = z["codes"].astype(np.int64) if "codes" in z and z["codes"].size > 0 else None
+                with np.load(npz_path) as z:
+                    emb = z["speaker_emb"].astype(np.float32) if "speaker_emb" in z else None
+                    codes = z["codes"].astype(np.int64) if "codes" in z and z["codes"].size > 0 else None
                 kind = meta.get("kind", "clone")
                 prefix = "[Trộn]" if kind == "blend" else "[Clone]"
                 desc = meta.get("description", "Giọng clone tùy chỉnh")
@@ -1356,9 +1400,26 @@ class VieNeuProService:
                     yield pcm16.tobytes()
 
             if not aborted and ckey is not None and collected_48k:
-                self.cache.put(ckey, np.concatenate(collected_48k))
+                self.cache.put(ckey, self._concat_and_free(collected_48k))
+            collected_48k.clear()
 
         return _live_gen(), meta
+
+    @staticmethod
+    def _concat_and_free(pieces: list[np.ndarray]) -> np.ndarray:
+        """Concatenate float32 audio chunks into one pre-allocated buffer while releasing inputs."""
+        total_len = sum(len(p) for p in pieces)
+        out = np.empty(total_len, dtype=np.float32)
+        pos = 0
+        for idx in range(len(pieces)):
+            p = pieces[idx]
+            n = len(p)
+            if n:
+                out[pos : pos + n] = p
+                pos += n
+            pieces[idx] = None  # type: ignore[assignment]
+        pieces.clear()
+        return out
 
     def synthesize_srt(
         self,
@@ -1431,7 +1492,8 @@ class VieNeuProService:
         )
         timeline = np.zeros(final_len + int(sr * 0.2), dtype=np.float32)
         cursor = 0
-        for start_s, clip in placed:
+        for idx in range(len(placed)):
+            start_s, clip = placed[idx]
             pos = max(start_s, cursor)
             end_pos = pos + len(clip)
             if end_pos > len(timeline):
@@ -1439,8 +1501,10 @@ class VieNeuProService:
                 timeline = np.concatenate([timeline, extra])
             timeline[pos:end_pos] += clip
             cursor = end_pos + int(sr * 0.02)
+            placed[idx] = None  # type: ignore[assignment]
+        placed.clear()
 
-        timeline = np.clip(timeline, -1.0, 1.0)
+        np.clip(timeline, -1.0, 1.0, out=timeline)
         return timeline, {
             "cues": total,
             "auto_fitted": fitted_count,
@@ -1498,7 +1562,7 @@ class VieNeuProService:
         if not pieces:
             raise ValueError("Không tạo được âm thanh nào từ kịch bản hội thoại.")
 
-        merged = np.concatenate(pieces).astype(np.float32, copy=False)
+        merged = self._concat_and_free(pieces)
         return merged, {
             "turns": total,
             "speakers": sorted(speakers_used),
@@ -1556,7 +1620,7 @@ class VieNeuProService:
         if not pieces:
             raise ValueError("Không tạo được âm thanh nào.")
 
-        merged = np.concatenate(pieces).astype(np.float32, copy=False)
+        merged = self._concat_and_free(pieces)
         return merged, {
             "segments": total,
             "dur_sec": len(merged) / float(sr),

@@ -82,16 +82,16 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.48;
       -webkit-font-smoothing: antialiased;
-      padding: 28px 18px 56px;
+      padding: 10px 18px 16px;
       display: flex;
       justify-content: center;
     }
 
     .shell {
       width: 100%;
-      max-width: 960px;
+      max-width: 1020px;
     }
 
     /* Top Header */
@@ -99,15 +99,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
+      margin-bottom: 10px;
     }
 
     .brand {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
 
     .brand-title {
@@ -118,15 +118,15 @@
 
     .brand h1 {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.2rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
     .pill {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 500;
-      padding: 3px 10px;
+      padding: 2px 9px;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -137,16 +137,16 @@
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .top-link {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 500;
       color: var(--text-secondary);
       text-decoration: none;
-      padding: 6px 10px;
+      padding: 5px 9px;
       border-radius: var(--radius-sm);
       transition: background 0.15s ease, color 0.15s ease;
     }
@@ -160,12 +160,12 @@
     .nav {
       display: flex;
       gap: 4px;
-      padding: 4px;
+      padding: 3px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       box-shadow: var(--shadow-sm);
-      margin-bottom: 18px;
+      margin-bottom: 10px;
       overflow-x: auto;
     }
 
@@ -174,13 +174,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 9px 14px;
+      gap: 6px;
+      padding: 7px 12px;
       border: none;
       border-radius: var(--radius-sm);
       background: transparent;
       color: var(--text-secondary);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 500;
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
@@ -207,38 +207,38 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       box-shadow: var(--shadow-md);
-      padding: 22px;
-      margin-bottom: 16px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
     }
 
     .section-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 10px;
+      margin-bottom: 7px;
     }
 
     .section-title {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 600;
       color: var(--text);
       margin: 0;
     }
 
     .hint {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
       margin: 0;
     }
 
     label.field-label {
-      display: block;
-      font-size: 0.82rem;
+      display: inline-block;
+      font-size: 0.79rem;
       font-weight: 500;
       color: var(--text-secondary);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     textarea, input[type="text"], input[type="number"], select {
@@ -247,15 +247,16 @@
       color: var(--text);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
-      padding: 9px 12px;
-      font-size: 0.92rem;
+      padding: 7px 10px;
+      font-size: 0.87rem;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     textarea {
-      min-height: 150px;
+      min-height: 112px;
+      height: 118px;
       resize: vertical;
-      line-height: 1.6;
+      line-height: 1.55;
     }
 
     textarea:focus, input:focus, select:focus {
@@ -267,22 +268,22 @@
     .grid-2 {
       display: grid;
       grid-template-columns: 1.35fr 1fr;
-      gap: 14px;
-      margin-top: 14px;
+      gap: 12px;
+      margin-top: 9px;
     }
 
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-top: 12px;
+      gap: 10px;
+      margin-top: 9px;
     }
 
     .grid-4 {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-top: 12px;
+      gap: 10px;
+      margin-top: 9px;
     }
 
     @media (max-width: 760px) {
@@ -293,8 +294,8 @@
     .slider-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      height: 39px;
+      gap: 8px;
+      height: 33px;
       padding: 0 2px;
     }
 
@@ -305,9 +306,9 @@
     }
 
     .slider-val {
-      min-width: 46px;
+      min-width: 44px;
       text-align: right;
-      font-size: 0.86rem;
+      font-size: 0.83rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--text);
@@ -316,11 +317,11 @@
     /* Subtle Options Strip */
     .options-strip {
       display: flex;
-      gap: 18px;
+      gap: 14px;
       flex-wrap: wrap;
       align-items: center;
-      padding: 11px 14px;
-      margin-top: 14px;
+      padding: 8px 12px;
+      margin-top: 10px;
       background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
@@ -329,16 +330,16 @@
     .check {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 0.85rem;
+      gap: 6px;
+      font-size: 0.82rem;
       color: var(--text-secondary);
       cursor: pointer;
       user-select: none;
     }
 
     .check input {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       accent-color: var(--btn-primary-bg);
       cursor: pointer;
     }
@@ -347,9 +348,9 @@
     .actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
-      margin-top: 18px;
+      margin-top: 12px;
     }
 
     .btn {
@@ -448,22 +449,22 @@
 
     /* Audio Output & Metrics */
     .audio-box {
-      margin-top: 16px;
-      padding: 14px;
+      margin-top: 10px;
+      padding: 10px 12px;
       background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       display: none;
     }
     .audio-box.show { display: block; }
-    audio { width: 100%; height: 40px; }
+    audio { width: 100%; height: 34px; }
 
     .metrics {
       display: flex;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
-      margin-top: 10px;
-      font-size: 0.8rem;
+      margin-top: 6px;
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
     .metrics strong { color: var(--text); font-weight: 600; }
@@ -474,19 +475,19 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 10px 12px;
+      padding: 8px 12px;
       background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       margin-top: 8px;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
     }
 
     /* File Drop / Picker */
     .file-input {
       width: 100%;
-      padding: 8px 10px;
-      font-size: 0.86rem;
+      padding: 7px 10px;
+      font-size: 0.84rem;
       background: var(--surface-subtle);
       border: 1px dashed var(--border-strong);
       border-radius: var(--radius-sm);
@@ -496,8 +497,8 @@
 
     /* Mic Recorder */
     .mic-card {
-      margin-top: 14px;
-      padding: 14px;
+      margin-top: 12px;
+      padding: 12px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--surface-subtle);
@@ -507,7 +508,7 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     .rec-dot {
       width: 8px;
@@ -524,11 +525,11 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-      padding-top: 12px;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
       border-top: 1px solid var(--border);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
 
@@ -537,17 +538,17 @@
       background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 12px 14px;
+      padding: 10px 12px;
       overflow-x: auto;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-secondary);
-      margin: 8px 0 16px;
-      line-height: 1.55;
+      margin: 6px 0 12px;
+      line-height: 1.5;
     }
 
     code {
       font-family: var(--font-mono);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       padding: 1px 5px;
       border-radius: 4px;
       background: var(--surface-subtle);
@@ -569,15 +570,15 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
-      margin-top: 14px;
+      padding: 7px 10px;
+      margin-top: 9px;
       background: var(--surface-subtle);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
     }
     .play-tri {
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
       background: var(--surface);
@@ -604,8 +605,8 @@
       cursor: wait;
     }
     .play-tri svg {
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
       fill: currentColor;
       stroke: none;
     }
@@ -613,9 +614,13 @@
       flex: 1;
       min-width: 0;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .voice-bar-name {
-      font-size: 0.94rem;
+      font-size: 0.9rem;
       font-weight: 600;
       color: var(--text);
       white-space: nowrap;
@@ -624,9 +629,9 @@
     }
     .voice-tags {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
-      margin-top: 3px;
+      margin-top: 0;
     }
     .vtag {
       font-size: 0.72rem;
@@ -903,6 +908,204 @@
       display: none;
     }
     .has-err .err-dot { display: inline-block; }
+
+    /* Emotion Cue Popover */
+    .emo-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+    .emo-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 248px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 600;
+    }
+    .emo-menu.open { display: flex; }
+    .emo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s ease;
+    }
+    .emo-item:hover { background: var(--surface-subtle); }
+    .emo-tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .emo-desc {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      text-align: right;
+    }
+    .emo-tip {
+      margin-top: 4px;
+      padding: 6px 8px 3px;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Multi-select Checkbox Filter Dropdowns (Voice Picker) */
+    .ms-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .ms-btn {
+      width: 100%;
+      height: 36px;
+      padding: 6px 26px 6px 10px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 500;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .ms-btn::after {
+      content: "▾";
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      pointer-events: none;
+    }
+    .ms-btn:hover { background: var(--surface-subtle); }
+    .ms-btn.has-val {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .ms-menu {
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      min-width: 190px;
+      max-height: 260px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 1200;
+    }
+    .ms-menu.open { display: flex; }
+    .ms-opt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .ms-opt:hover { background: var(--surface-subtle); }
+    .ms-opt input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--btn-primary-bg);
+      cursor: pointer;
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .active-filter-chips {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .active-filter-chips.show { display: flex; }
+    .af-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .af-chip:hover { opacity: 0.82; }
+
+    /* Custom Rich Hover Tooltip */
+    .tip-cue {
+      border-bottom: 1px dotted var(--border-strong);
+      cursor: help;
+    }
+    #appTooltip {
+      position: fixed;
+      top: -999px;
+      left: -999px;
+      max-width: 295px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: #18181b;
+      color: #f4f4f5;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      font-size: 0.77rem;
+      line-height: 1.48;
+      font-weight: 400;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 3000;
+    }
+    [data-theme="dark"] #appTooltip {
+      background: #272c38;
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    #appTooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
   </style>
 </head>
 <body>
@@ -912,20 +1115,20 @@
       <div class="brand">
         <div class="brand-title">
           <h1>VieNeu-TTS Pro</h1>
-          <span class="pill" id="engineBadge">Đang kết nối...</span>
+          <span class="pill" id="engineBadge" data-tip="Trạng thái động cơ giọng nói ONNX đang chạy: độ chính xác (INT8/FP32), số luồng CPU và tổng số giọng hiện có.">Đang kết nối...</span>
         </div>
       </div>
       <div class="topbar-right">
-        <button class="btn btn-ghost btn-sm update-btn" id="consoleBtn" title="Xem nhật ký hệ thống trực tiếp (thay thế cửa sổ CMD)">
+        <button class="btn btn-ghost btn-sm update-btn" id="consoleBtn" data-tip="Xem nhật ký hoạt động, yêu cầu API và lỗi trực tiếp (thay cho cửa sổ CMD).">
           <span class="err-dot"></span>
           <span>Nhật ký</span>
         </button>
-        <button class="btn btn-ghost btn-sm update-btn" id="updateBtn" title="Kiểm tra &amp; cập nhật phiên bản mới từ GitHub">
+        <button class="btn btn-ghost btn-sm update-btn" id="updateBtn" data-tip="Kiểm tra và tự động cập nhật phiên bản mới từ GitHub (giữ nguyên toàn bộ giọng clone và cài đặt).">
           <span class="update-dot"></span>
           <span id="updateBtnLabel">Cập nhật</span>
         </button>
-        <a class="top-link" href="/docs" target="_blank">API Docs</a>
-        <button class="btn btn-ghost btn-sm" id="themeToggle" title="Đổi giao diện Sáng / Tối">Giao diện tối</button>
+        <a class="top-link" href="/docs" target="_blank" data-tip="Mở tài liệu Swagger API để tích hợp với phần mềm khác.">API Docs</a>
+        <button class="btn btn-ghost btn-sm" id="themeToggle" data-tip="Chuyển nhanh giữa giao diện Sáng và Tối.">Giao diện tối</button>
       </div>
     </header>
 
@@ -945,22 +1148,40 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">Văn bản tiếng Việt</h2>
-            <p class="hint">Hỗ trợ xen tiếng Anh, tự lọc Markdown/Emoji, thẻ [cười] / [thở dài] hoặc nạp file .txt</p>
+            <p class="hint">Hỗ trợ xen tiếng Anh, tự lọc Markdown/Emoji, chèn thẻ cảm xúc hoặc nạp file .txt</p>
           </div>
-          <div style="display:flex;gap:8px;align-items:center">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <div class="emo-wrap" data-emo-target="textInput">
+              <button type="button" class="btn btn-secondary btn-sm emo-trigger" data-tip="Đặt con trỏ vào vị trí cần chèn trong văn bản, rồi bấm nút này để chọn [cười], [thở dài] hoặc [hắng giọng].">Chèn cảm xúc ▾</button>
+              <div class="emo-menu" role="menu">
+                <button type="button" class="emo-item" data-emo="[cười]">
+                  <span class="emo-tag">[cười]</span>
+                  <span class="emo-desc">Cười nhẹ, vui vẻ</span>
+                </button>
+                <button type="button" class="emo-item" data-emo="[thở dài]">
+                  <span class="emo-tag">[thở dài]</span>
+                  <span class="emo-desc">Thở dài, trầm lắng</span>
+                </button>
+                <button type="button" class="emo-item" data-emo="[hắng giọng]">
+                  <span class="emo-tag">[hắng giọng]</span>
+                  <span class="emo-desc">Hắng giọng tự nhiên</span>
+                </button>
+                <div class="emo-tip">Đặt chuột vào vị trí cần chèn rồi chọn. Độ biểu cảm 0.75–0.85 cho cảm xúc tự nhiên nhất.</div>
+              </div>
+            </div>
             <input id="txtFileInput" type="file" accept=".txt,.md,text/plain" style="display:none" />
-            <button class="btn btn-ghost btn-sm" id="loadTxtBtn">Mở file .txt</button>
-            <button class="btn btn-ghost btn-sm" id="clearTextBtn">Xóa chữ</button>
+            <button class="btn btn-ghost btn-sm" id="loadTxtBtn" data-tip="Nạp nội dung từ file văn bản (.txt hoặc .md) trên máy vào khung soạn thảo.">Mở file .txt</button>
+            <button class="btn btn-ghost btn-sm" id="clearTextBtn" data-tip="Xóa nhanh toàn bộ nội dung trong ô nhập văn bản.">Xóa chữ</button>
           </div>
         </div>
 
         <textarea id="textInput" placeholder="Nhập hoặc dán văn bản tiếng Việt cần chuyển thành giọng nói...">**Xin chào!** Hôm nay team mình sẽ deploy hệ thống API bằng Docker cho K/h tại TP.HCM với chi phí 0 VNĐ. Bây giờ giọng nói hỗ trợ chỉnh tốc độ mượt mà và phát trực tiếp chưa tới một giây!</textarea>
 
         <div class="voice-bar">
-          <button class="play-tri" id="studioPreviewBtn" title="Nghe thử giọng đang chọn">
+          <button class="play-tri" id="studioPreviewBtn" data-tip="Nghe thử nhanh giọng đang chọn.">
             <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
           </button>
-          <div class="voice-bar-info" id="studioVoiceTrigger" title="Nhấn để mở thư viện lọc &amp; chọn giọng">
+          <div class="voice-bar-info" id="studioVoiceTrigger" data-tip="Nhấn để mở thư viện tìm kiếm, lọc đa tiêu chí và nghe thử các giọng đọc.">
             <div class="voice-bar-name" id="studioVoiceName">Mai Anh</div>
             <div class="voice-tags" id="studioVoiceTags">
               <span class="vtag">Nữ</span>
@@ -968,20 +1189,20 @@
               <span class="vtag">Tin tức</span>
             </div>
           </div>
-          <button class="btn btn-secondary btn-sm" id="openVoicePickerBtn">Chọn giọng (<span id="voiceCountLabel">129</span>)</button>
+          <button class="btn btn-secondary btn-sm" id="openVoicePickerBtn" data-tip="Mở thư viện chọn giọng (hỗ trợ lọc cùng lúc nhiều vùng miền, đặc tính, giới tính).">Chọn giọng (<span id="voiceCountLabel">129</span>)</button>
           <select id="voiceSelect" style="display:none"></select>
         </div>
 
         <div class="grid-2">
           <div>
-            <label class="field-label" for="speedInput">Tốc độ đọc (giữ cao độ)</label>
+            <label class="field-label tip-cue" for="speedInput" data-tip="Chỉnh tốc độ đọc từ 0.75× (chậm) đến 1.50× (nhanh) bằng thuật toán WSOLA, giữ nguyên tông giọng tự nhiên không bị méo tiếng.">Tốc độ đọc (giữ cao độ)</label>
             <div class="slider-row">
               <input id="speedInput" type="range" min="0.75" max="1.50" step="0.05" value="1.00" />
               <span class="slider-val" id="speedVal">1.00×</span>
             </div>
           </div>
           <div>
-            <label class="field-label" for="pitchInput">Cao độ giọng (bán cung)</label>
+            <label class="field-label tip-cue" for="pitchInput" data-tip="Tăng hoặc giảm độ cao của giọng theo bán cung (semitone): số âm cho giọng trầm ấm hơn, số dương cho giọng thanh cao hơn.">Cao độ giọng (bán cung)</label>
             <div class="slider-row">
               <input id="pitchInput" type="range" min="-3.0" max="3.0" step="0.5" value="0.0" />
               <span class="slider-val" id="pitchVal">0.0 st</span>
@@ -991,21 +1212,21 @@
 
         <div class="grid-4">
           <div>
-            <label class="field-label" for="tempInput">Độ biểu cảm</label>
+            <label class="field-label tip-cue" for="tempInput" data-tip="Mức độ nhấn nhá và biến hóa ngữ điệu (Temperature). Thấp (0.3–0.5): đọc đều, ổn định; Cao (0.7–0.9): tự nhiên, nhiều cảm xúc hơn.">Độ biểu cảm</label>
             <div class="slider-row">
               <input id="tempInput" type="range" min="0.2" max="1.2" step="0.05" value="0.7" />
               <span class="slider-val" id="tempVal">0.70</span>
             </div>
           </div>
           <div>
-            <label class="field-label" for="precisionSelect">Mô hình ONNX</label>
+            <label class="field-label tip-cue" for="precisionSelect" data-tip="INT8: nhẹ &amp; nhanh gấp ~1.6×, khuyên dùng hằng ngày. FP32: bản chuẩn gốc không nén, độ chi tiết cao nhất (tự tải thêm ~500 MB ở lần đầu).">Mô hình ONNX</label>
             <select id="precisionSelect">
               <option value="int8">INT8 — Siêu nhanh</option>
               <option value="fp32">FP32 — Chuẩn gốc</option>
             </select>
           </div>
           <div>
-            <label class="field-label" for="formatSelect">Định dạng xuất</label>
+            <label class="field-label tip-cue" for="formatSelect" data-tip="WAV: âm thanh gốc không nén (file nặng, hợp dựng video). MP3: tương thích mọi máy, nhẹ hơn ~8×. OGG Opus: nhẹ nhất (~10×), giọng vẫn trong.">Định dạng xuất</label>
             <select id="formatSelect">
               <option value="wav">WAV (không nén)</option>
               <option value="mp3">MP3 (nhẹ ~8×)</option>
@@ -1013,7 +1234,7 @@
             </select>
           </div>
           <div>
-            <label class="field-label" for="srSelect">Tần số mẫu</label>
+            <label class="field-label tip-cue" for="srSelect" data-tip="48 kHz: chất lượng sắc nét chuẩn phòng thu. 24 kHz: dung lượng nhẹ gấp đôi, vẫn rất rõ ràng cho giọng nói.">Tần số mẫu</label>
             <select id="srSelect">
               <option value="48000">48 kHz</option>
               <option value="24000">24 kHz (nhẹ 2×)</option>
@@ -1022,25 +1243,25 @@
         </div>
 
         <div class="options-strip">
-          <label class="check"><input id="cleanMd" type="checkbox" checked /> Lọc Markdown / URL / Emoji</label>
-          <label class="check"><input id="normLoud" type="checkbox" checked /> Cân bằng âm lượng</label>
-          <label class="check"><input id="mathMode" type="checkbox" /> Công thức toán</label>
-          <label class="check"><input id="fastNoRef" type="checkbox" /> Bỏ ref_codes (+4% tốc độ)</label>
-          <label class="check" style="margin-left:auto;gap:6px">
-            <span>Nghỉ giữa đoạn (ms):</span>
-            <input id="longPauseMs" type="number" value="300" min="0" max="2000" step="50" style="width:74px;padding:4px 8px;font-size:0.82rem" />
+          <label class="check tip-cue" data-tip="Tự động bỏ ký tự **in đậm**, # tiêu đề, đường link URL và icon emoji trước khi đọc để tránh đọc vấp ký tự rác (vẫn giữ thẻ [cười], [thở dài], [hắng giọng])."><input id="cleanMd" type="checkbox" checked /> Lọc Markdown / URL / Emoji</label>
+          <label class="check tip-cue" data-tip="Cân bằng độ lớn âm lượng về mức chuẩn (-18 dB RMS) giúp các câu đọc đều tiếng, không bị câu to câu nhỏ."><input id="normLoud" type="checkbox" checked /> Cân bằng âm lượng</label>
+          <label class="check tip-cue" data-tip="Chuyển công thức toán học đặt trong $...$, $$...$$ hoặc &lt;math&gt;...&lt;/math&gt; thành lời đọc tiếng Việt (phân số, căn bậc hai, lũy thừa, tích phân...)."><input id="mathMode" type="checkbox" /> Công thức toán</label>
+          <label class="check tip-cue" data-tip="ref_codes là đoạn mã âm thanh mẫu giúp giữ nguyên ngữ điệu &amp; nhịp thở của giọng gốc. Tích chọn để bỏ ref_codes (chỉ dùng màu giọng): đọc nhanh hơn ~4% nhưng ít bám phong cách giọng mẫu hơn."><input id="fastNoRef" type="checkbox" /> Bỏ ref_codes (+4% tốc độ)</label>
+          <label class="check" style="margin-left:auto;gap:6px" data-tip="Khoảng im lặng (tính bằng mili-giây, 1000ms = 1 giây) chèn giữa các đoạn văn khi bấm 'Đọc bài dài (%)'.">
+            <span class="tip-cue">Nghỉ giữa đoạn (ms):</span>
+            <input id="longPauseMs" type="number" value="300" min="0" max="2000" step="50" style="width:70px;padding:3px 7px;font-size:0.8rem" />
           </label>
         </div>
 
         <div class="actions">
-          <button id="streamBtn" class="btn btn-primary">
+          <button id="streamBtn" class="btn btn-primary" data-tip="Phát thành tiếng trực tiếp ngay sau ~0.5 giây mà không cần chờ tạo xong cả đoạn.">
             <svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
             Phát Streaming
           </button>
-          <button id="fullBtn" class="btn btn-secondary">Tạo file Audio</button>
-          <button id="longJobBtn" class="btn btn-secondary" title="Đọc văn bản dài nhiều đoạn có thanh tiến trình">Đọc bài dài (%)</button>
-          <button id="stopBtn" class="btn btn-danger" disabled>Dừng</button>
-          <a id="downloadLink" class="btn btn-ghost" style="display:none" download="vieneu_pro.wav">Tải xuống</a>
+          <button id="fullBtn" class="btn btn-secondary" data-tip="Tổng hợp trọn vẹn đoạn văn theo định dạng WAV / MP3 / OGG đã chọn để nghe lại hoặc tải về.">Tạo file Audio</button>
+          <button id="longJobBtn" class="btn btn-secondary" data-tip="Tự động chia văn bản dài (bài viết, chương truyện) thành nhiều đoạn nhỏ, có thanh tiến trình (%) và ghép thành 1 file hoàn chỉnh.">Đọc bài dài (%)</button>
+          <button id="stopBtn" class="btn btn-danger" disabled data-tip="Dừng phát âm thanh hoặc hủy tác vụ đang chạy.">Dừng</button>
+          <a id="downloadLink" class="btn btn-ghost" style="display:none" download="vieneu_pro.wav" data-tip="Lưu file âm thanh vừa tạo về máy.">Tải xuống</a>
           <span class="status" id="statusText">Sẵn sàng</span>
         </div>
 
@@ -1055,8 +1276,8 @@
         </div>
 
         <div class="footer-bar">
-          <span id="cacheStats">Disk Cache: ...</span>
-          <button id="clearCacheBtn" class="btn btn-ghost btn-sm">Xóa Disk Cache</button>
+          <span id="cacheStats" class="tip-cue" data-tip="Bộ nhớ đệm trên ổ đĩa lưu tạm các câu đã đọc để lần sau phát lại tức thì (0 giây).">Disk Cache: ...</span>
+          <button id="clearCacheBtn" class="btn btn-ghost btn-sm" data-tip="Xóa toàn bộ file âm thanh tạm trong Disk Cache để giải phóng dung lượng ổ cứng.">Xóa Disk Cache</button>
         </div>
       </div>
 
@@ -1078,10 +1299,10 @@
             <p class="hint">Tự động căn mốc thời gian và co giãn tốc độ (Auto-fit) để không bị đè sang câu kế tiếp</p>
           </div>
           <input id="srtFileInput" type="file" accept=".srt,text/plain" style="display:none" />
-          <button class="btn btn-secondary btn-sm" id="loadSrtBtn">Chọn file .srt</button>
+          <button class="btn btn-secondary btn-sm" id="loadSrtBtn" data-tip="Chọn tệp phụ đề .srt từ máy tính để nạp vào khung.">Chọn file .srt</button>
         </div>
 
-        <textarea id="srtInput" style="font-family:var(--font-mono);font-size:0.84rem;min-height:175px">1
+        <textarea id="srtInput" style="font-family:var(--font-mono);font-size:0.82rem;min-height:142px;height:148px">1
 00:00:00,200 --> 00:00:03,000
 Xin chào các bạn đã đến với video hướng dẫn hôm nay.
 
@@ -1093,22 +1314,22 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
           <div>
             <label class="field-label" for="srtVoice">Giọng đọc</label>
             <div style="display:flex;gap:6px;align-items:center">
-              <button class="play-tri" style="width:36px;height:36px" id="srtPreviewBtn" title="Nghe thử giọng đã chọn">
+              <button class="play-tri" style="width:32px;height:32px" id="srtPreviewBtn" data-tip="Nghe thử giọng đang chọn.">
                 <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
               </button>
               <select id="srtVoice" style="flex:1;min-width:0"></select>
-              <button class="btn btn-ghost btn-sm" id="srtPickBtn" title="Mở bộ lọc chọn giọng">Lọc</button>
+              <button class="btn btn-ghost btn-sm" id="srtPickBtn" data-tip="Mở thư viện lọc &amp; chọn giọng đọc.">Lọc</button>
             </div>
           </div>
           <div>
-            <label class="field-label" for="srtSpeed">Tốc độ nền</label>
+            <label class="field-label tip-cue" for="srtSpeed" data-tip="Tốc độ đọc mặc định cho mọi dòng phụ đề trước khi áp dụng Auto-fit.">Tốc độ nền</label>
             <div class="slider-row">
               <input id="srtSpeed" type="range" min="0.75" max="1.40" step="0.05" value="1.00" />
               <span class="slider-val" id="srtSpeedVal">1.00×</span>
             </div>
           </div>
           <div>
-            <label class="field-label" for="srtMaxFit">Auto-fit tối đa</label>
+            <label class="field-label tip-cue" for="srtMaxFit" data-tip="Giới hạn tốc độ tối đa khi Auto-fit tự nén câu dài cho kịp khung giờ (tránh đọc nhanh quá mức nghe mất tự nhiên).">Auto-fit tối đa</label>
             <div class="slider-row">
               <input id="srtMaxFit" type="range" min="1.00" max="1.60" step="0.05" value="1.35" />
               <span class="slider-val" id="srtMaxFitVal">1.35×</span>
@@ -1125,8 +1346,8 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
         </div>
 
         <div class="options-strip">
-          <label class="check"><input id="srtAutoFit" type="checkbox" checked /> Tự động tăng nhẹ tốc độ nếu câu dài hơn khung giờ (Auto-fit)</label>
-          <label class="check"><input id="srtNorm" type="checkbox" checked /> Cân bằng âm lượng</label>
+          <label class="check tip-cue" data-tip="Nếu một câu đọc ra dài hơn khoảng thời gian trên phụ đề, hệ thống tự tăng nhẹ tốc độ (trong ngưỡng Auto-fit tối đa) để không bị lệch hình."><input id="srtAutoFit" type="checkbox" checked /> Tự động tăng nhẹ tốc độ nếu câu dài hơn khung giờ (Auto-fit)</label>
+          <label class="check tip-cue" data-tip="Cân bằng độ lớn âm lượng đồng đều giữa các câu phụ đề."><input id="srtNorm" type="checkbox" checked /> Cân bằng âm lượng</label>
         </div>
 
         <div class="actions">
@@ -1154,35 +1375,52 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
         <div class="section-head">
           <div>
             <h2 class="section-title">Hội thoại đa giọng / Podcast</h2>
-            <p class="hint">Mỗi dòng ghi theo mẫu <code>[Tên giọng]: Nội dung</code> (hỗ trợ cả 25 giọng sẵn và giọng Clone đã lưu)</p>
+            <p class="hint">Mỗi dòng ghi theo mẫu <code>[Tên giọng]: Nội dung</code> (hỗ trợ cả giọng sẵn, cộng đồng và giọng Clone)</p>
           </div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <button class="play-tri" style="width:32px;height:32px" id="dlgInsertPreviewBtn" title="Nghe thử giọng trước khi chèn">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <div class="emo-wrap" data-emo-target="dlgInput">
+              <button type="button" class="btn btn-ghost btn-sm emo-trigger" data-tip="Đặt con trỏ vào lời thoại rồi bấm để chèn [cười], [thở dài] hoặc [hắng giọng].">Chèn cảm xúc ▾</button>
+              <div class="emo-menu" role="menu">
+                <button type="button" class="emo-item" data-emo="[cười]">
+                  <span class="emo-tag">[cười]</span>
+                  <span class="emo-desc">Cười nhẹ, vui vẻ</span>
+                </button>
+                <button type="button" class="emo-item" data-emo="[thở dài]">
+                  <span class="emo-tag">[thở dài]</span>
+                  <span class="emo-desc">Thở dài, trầm lắng</span>
+                </button>
+                <button type="button" class="emo-item" data-emo="[hắng giọng]">
+                  <span class="emo-tag">[hắng giọng]</span>
+                  <span class="emo-desc">Hắng giọng tự nhiên</span>
+                </button>
+              </div>
+            </div>
+            <button class="play-tri" style="width:30px;height:30px" id="dlgInsertPreviewBtn" data-tip="Nghe thử giọng trước khi chèn vào kịch bản.">
               <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
             </button>
-            <select id="dlgInsertVoice" style="width:auto;max-width:220px;padding:6px 10px;font-size:0.82rem"></select>
-            <button class="btn btn-secondary btn-sm" id="dlgInsertBtn">Chèn tên giọng</button>
+            <select id="dlgInsertVoice" style="width:auto;max-width:210px;padding:5px 9px;font-size:0.8rem"></select>
+            <button class="btn btn-secondary btn-sm" id="dlgInsertBtn" data-tip="Thêm dòng [Tên giọng]: mới vào kịch bản hội thoại.">Chèn tên giọng</button>
           </div>
         </div>
 
-        <textarea id="dlgInput" style="min-height:175px">[Mai Anh]: Chào Hải Đăng, dự án tích hợp giọng nói tiếng Việt lên web tiến triển đến đâu rồi?
+        <textarea id="dlgInput" style="min-height:142px;height:148px">[Mai Anh]: Chào Hải Đăng, dự án tích hợp giọng nói tiếng Việt lên web tiến triển đến đâu rồi?
 [Hải Đăng]: Chào Mai Anh, mọi thứ đã hoàn tất rồi. Bản mới chạy hoàn toàn trên CPU, có cả streaming và đọc phụ đề nữa.
 [Mai Anh]: Tuyệt vời quá, để mình thử ngay bây giờ nhé!</textarea>
 
         <div class="grid-4">
           <div>
-            <label class="field-label" for="dlgDefaultVoice">Giọng mặc định (dòng không ghi tên)</label>
+            <label class="field-label tip-cue" for="dlgDefaultVoice" data-tip="Giọng dùng cho những dòng không viết thẻ [Tên giọng]: ở đầu dòng.">Giọng mặc định</label>
             <select id="dlgDefaultVoice"></select>
           </div>
           <div>
-            <label class="field-label" for="dlgSpeed">Tốc độ chung</label>
+            <label class="field-label tip-cue" for="dlgSpeed" data-tip="Tốc độ đọc chung cho tất cả nhân vật trong cuộc hội thoại.">Tốc độ chung</label>
             <div class="slider-row">
               <input id="dlgSpeed" type="range" min="0.75" max="1.40" step="0.05" value="1.00" />
               <span class="slider-val" id="dlgSpeedVal">1.00×</span>
             </div>
           </div>
           <div>
-            <label class="field-label" for="dlgPause">Khoảng nghỉ giữa lượt (ms)</label>
+            <label class="field-label tip-cue" for="dlgPause" data-tip="Khoảng nghỉ im lặng (mili-giây) khi chuyển từ người nói này sang người nói tiếp theo.">Khoảng nghỉ lượt (ms)</label>
             <input id="dlgPause" type="number" value="350" min="0" max="2000" step="50" />
           </div>
           <div>
@@ -1239,8 +1477,8 @@ Hệ thống VieNeu tự động khớp giọng nói theo đúng từng khung gi
           </div>
         </div>
 
-        <div style="margin-top:12px">
-          <label class="field-label" for="blendWeight">Tỷ lệ trộn (Giọng A / Giọng B)</label>
+        <div style="margin-top:9px">
+          <label class="field-label tip-cue" for="blendWeight" data-tip="Điều chỉnh tỷ lệ pha màu giọng giữa Giọng A và Giọng B (50/50 là cân bằng hai giọng).">Tỷ lệ trộn (Giọng A / Giọng B)</label>
           <div class="slider-row">
             <input id="blendWeight" type="range" min="10" max="90" step="5" value="50" />
             <span class="slider-val" id="blendWeightVal" style="min-width:96px">50% A / 50% B</span>
@@ -1391,37 +1629,52 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       <div class="modal-filters">
         <div class="filter-bar-one-row">
           <input id="vpSearch" type="text" placeholder="Tìm tên giọng..." />
-          <select id="vpGender" title="Lọc theo giới tính">
-            <option value="all">Giới tính: Tất cả</option>
-            <option value="female">Giới tính: Nữ</option>
-            <option value="male">Giới tính: Nam</option>
-          </select>
-          <select id="vpRegion" title="Lọc theo vùng miền">
-            <option value="all">Vùng miền: Tất cả</option>
-            <option value="Bắc">Miền Bắc</option>
-            <option value="Trung">Miền Trung</option>
-            <option value="Nam">Miền Nam</option>
-            <option value="Phổ thông">Phổ thông</option>
-          </select>
-          <select id="vpTrait" title="Lọc theo đặc tính giọng">
-            <option value="all">Đặc tính: Tất cả</option>
-            <option value="Tự nhiên">Tự nhiên</option>
-            <option value="Tin tức">Tin tức</option>
-            <option value="Kể chuyện">Kể chuyện</option>
-            <option value="Hào hứng">Hào hứng</option>
-            <option value="Điềm tĩnh">Điềm tĩnh</option>
-            <option value="Cảm xúc">Cảm xúc</option>
-            <option value="Nhân vật">Nhân vật</option>
-            <option value="Clone / Trộn">Clone / Trộn</option>
-          </select>
-          <select id="vpSource" title="Lọc theo nguồn giọng">
-            <option value="all">Nguồn: Tất cả</option>
-            <option value="preset">Gốc VieNeu (25)</option>
-            <option value="pack">Cộng đồng (104)</option>
-            <option value="custom">Của bạn</option>
-          </select>
-          <button class="btn btn-ghost btn-sm" id="vpResetBtn" title="Xóa bộ lọc">Đặt lại</button>
+
+          <div class="ms-wrap" data-ms-key="gender" data-ms-label="Giới tính">
+            <button type="button" class="ms-btn" data-tip="Tích chọn một hoặc nhiều giới tính.">Giới tính: Tất cả</button>
+            <div class="ms-menu">
+              <label class="ms-opt"><input type="checkbox" value="female" data-label="Nữ" /> Nữ</label>
+              <label class="ms-opt"><input type="checkbox" value="male" data-label="Nam" /> Nam</label>
+              <label class="ms-opt"><input type="checkbox" value="other" data-label="Tùy chỉnh" /> Tùy chỉnh</label>
+            </div>
+          </div>
+
+          <div class="ms-wrap" data-ms-key="region" data-ms-label="Vùng miền">
+            <button type="button" class="ms-btn" data-tip="Tích chọn cùng lúc nhiều vùng miền (VD: Bắc + Nam).">Vùng miền: Tất cả</button>
+            <div class="ms-menu">
+              <label class="ms-opt"><input type="checkbox" value="Bắc" data-label="Miền Bắc" /> Miền Bắc</label>
+              <label class="ms-opt"><input type="checkbox" value="Trung" data-label="Miền Trung" /> Miền Trung</label>
+              <label class="ms-opt"><input type="checkbox" value="Nam" data-label="Miền Nam" /> Miền Nam</label>
+              <label class="ms-opt"><input type="checkbox" value="Phổ thông" data-label="Phổ thông" /> Phổ thông</label>
+            </div>
+          </div>
+
+          <div class="ms-wrap" data-ms-key="trait" data-ms-label="Đặc tính">
+            <button type="button" class="ms-btn" data-tip="Tích chọn nhiều phong cách giọng cùng lúc (VD: Tin tức + Kể chuyện).">Đặc tính: Tất cả</button>
+            <div class="ms-menu">
+              <label class="ms-opt"><input type="checkbox" value="Tự nhiên" data-label="Tự nhiên" /> Tự nhiên</label>
+              <label class="ms-opt"><input type="checkbox" value="Tin tức" data-label="Tin tức" /> Tin tức</label>
+              <label class="ms-opt"><input type="checkbox" value="Kể chuyện" data-label="Kể chuyện" /> Kể chuyện</label>
+              <label class="ms-opt"><input type="checkbox" value="Hào hứng" data-label="Hào hứng" /> Hào hứng</label>
+              <label class="ms-opt"><input type="checkbox" value="Điềm tĩnh" data-label="Điềm tĩnh" /> Điềm tĩnh</label>
+              <label class="ms-opt"><input type="checkbox" value="Cảm xúc" data-label="Cảm xúc" /> Cảm xúc</label>
+              <label class="ms-opt"><input type="checkbox" value="Nhân vật" data-label="Nhân vật" /> Nhân vật</label>
+              <label class="ms-opt"><input type="checkbox" value="Clone / Trộn" data-label="Clone / Trộn" /> Clone / Trộn</label>
+            </div>
+          </div>
+
+          <div class="ms-wrap" data-ms-key="source" data-ms-label="Nguồn">
+            <button type="button" class="ms-btn" data-tip="Tích chọn một hoặc nhiều nguồn giọng (Gốc VieNeu, Cộng đồng, Của bạn).">Nguồn: Tất cả</button>
+            <div class="ms-menu">
+              <label class="ms-opt"><input type="checkbox" value="preset" data-label="Gốc VieNeu" /> Gốc VieNeu (25)</label>
+              <label class="ms-opt"><input type="checkbox" value="pack" data-label="Cộng đồng" /> Cộng đồng (104)</label>
+              <label class="ms-opt"><input type="checkbox" value="custom" data-label="Của bạn" /> Của bạn</label>
+            </div>
+          </div>
+
+          <button class="btn btn-ghost btn-sm" id="vpResetBtn" data-tip="Bỏ chọn toàn bộ các bộ lọc đang tích.">Đặt lại</button>
         </div>
+        <div class="active-filter-chips" id="vpActiveChips"></div>
         <div class="sample-row" id="vpSampleRow">
           <span class="hint" style="white-space:nowrap">Câu mẫu:</span>
           <input id="vpSampleText" type="text" value="Xin chào! Đây là giọng mẫu tiếng Việt để bạn nghe thử độ phù hợp trước khi sử dụng." placeholder="Câu đọc mẫu khi nhấn nút ▶..." />
@@ -1528,7 +1781,67 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     </div>
   </div>
 
+  <div id="appTooltip" role="tooltip" aria-hidden="true"></div>
+
   <script>
+    // ---------- Custom Rich Hover Tooltip (instant, viewport-safe) ----------
+    (() => {
+      const tipEl = document.getElementById("appTooltip");
+      let tipTarget = null;
+      let showTimer = null;
+
+      function positionTip(el) {
+        if (!el || !tipEl.classList.contains("visible")) return;
+        const r = el.getBoundingClientRect();
+        const tw = tipEl.offsetWidth || 260;
+        const th = tipEl.offsetHeight || 40;
+        const margin = 10;
+        let left = r.left + (r.width - tw) / 2;
+        left = Math.max(margin, Math.min(left, window.innerWidth - tw - margin));
+        let top = r.top - th - 8;
+        if (top < margin) top = r.bottom + 8;
+        if (top + th > window.innerHeight - margin) top = Math.max(margin, window.innerHeight - th - margin);
+        tipEl.style.left = `${Math.round(left)}px`;
+        tipEl.style.top = `${Math.round(top)}px`;
+      }
+
+      function hideTip() {
+        if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+        tipTarget = null;
+        tipEl.classList.remove("visible");
+        tipEl.setAttribute("aria-hidden", "true");
+      }
+
+      function scheduleTip(el) {
+        const text = el && el.getAttribute("data-tip");
+        if (!text) { hideTip(); return; }
+        if (tipTarget === el && tipEl.classList.contains("visible")) return;
+        if (showTimer) clearTimeout(showTimer);
+        tipTarget = el;
+        showTimer = setTimeout(() => {
+          if (tipTarget !== el) return;
+          tipEl.textContent = text;
+          tipEl.classList.add("visible");
+          tipEl.setAttribute("aria-hidden", "false");
+          positionTip(el);
+        }, 160);
+      }
+
+      document.addEventListener("pointerover", (e) => {
+        const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+        if (el) scheduleTip(el);
+        else if (tipTarget) hideTip();
+      });
+      document.addEventListener("pointerout", (e) => {
+        if (!tipTarget) return;
+        const next = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest("[data-tip]") : null;
+        if (next !== tipTarget) hideTip();
+      });
+      document.addEventListener("pointerdown", hideTip);
+      window.addEventListener("scroll", hideTip, true);
+      window.addEventListener("blur", hideTip);
+    })();
+
     // ---------- Theme (Light default, subtle dark toggle) ----------
     const themeToggle = document.getElementById("themeToggle");
     function applyTheme(t) {
@@ -1604,6 +1917,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     let activeLongJobId = null;
     let dictData = {};
     let historyItems = [];
+    const standaloneAudioUrls = new WeakMap();
 
     // Sliders display
     const bindRange = (inp, out, fmt) => inp.addEventListener("input", () => { out.textContent = fmt(Number(inp.value)); });
@@ -1645,6 +1959,80 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       box.focus();
     });
 
+    // ---------- Emotion Cue Insertion Popover (preserves exact cursor position) ----------
+    const caretMemo = new WeakMap();
+    function rememberCaret(ta) {
+      if (!ta) return;
+      caretMemo.set(ta, { start: ta.selectionStart ?? ta.value.length, end: ta.selectionEnd ?? ta.value.length });
+    }
+    ["textInput", "dlgInput"].forEach(id => {
+      const ta = document.getElementById(id);
+      if (!ta) return;
+      ["keyup", "mouseup", "select", "click", "blur", "input"].forEach(ev => {
+        ta.addEventListener(ev, () => rememberCaret(ta));
+      });
+    });
+
+    function closeAllEmoMenus() {
+      document.querySelectorAll(".emo-menu.open").forEach(m => m.classList.remove("open"));
+    }
+
+    function insertEmotionAtCursor(ta, tag) {
+      if (!ta) return;
+      const val = ta.value;
+      const memo = caretMemo.get(ta);
+      const start = (document.activeElement === ta && typeof ta.selectionStart === "number")
+        ? ta.selectionStart
+        : (memo ? Math.min(memo.start, val.length) : val.length);
+      const end = (document.activeElement === ta && typeof ta.selectionEnd === "number")
+        ? ta.selectionEnd
+        : (memo ? Math.min(memo.end, val.length) : start);
+
+      const before = val.slice(0, start);
+      const after = val.slice(end);
+      const needLeadSpace = before.length > 0 && !/[\s(\[{"'“‘]$/.test(before);
+      const needTrailSpace = after.length > 0 && !/^[\s.,!?;:…)\]}"'”’]/.test(after);
+      const inserted = `${needLeadSpace ? " " : ""}${tag}${needTrailSpace ? " " : ""}`;
+
+      ta.value = before + inserted + after;
+      const nextPos = before.length + inserted.length;
+      ta.focus();
+      ta.setSelectionRange(nextPos, nextPos);
+      rememberCaret(ta);
+    }
+
+    document.querySelectorAll(".emo-wrap").forEach(wrap => {
+      const targetId = wrap.getAttribute("data-emo-target");
+      const trigger = wrap.querySelector(".emo-trigger");
+      const menu = wrap.querySelector(".emo-menu");
+      if (!trigger || !menu) return;
+
+      // Prevent textarea blur so cursor position is never lost when clicking
+      trigger.addEventListener("mousedown", (e) => e.preventDefault());
+      menu.addEventListener("mousedown", (e) => e.preventDefault());
+
+      trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const ta = document.getElementById(targetId);
+        if (document.activeElement === ta) rememberCaret(ta);
+        const wasOpen = menu.classList.contains("open");
+        closeAllEmoMenus();
+        if (!wasOpen) menu.classList.add("open");
+      });
+
+      menu.querySelectorAll(".emo-item").forEach(item => {
+        item.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const tag = item.getAttribute("data-emo");
+          const ta = document.getElementById(targetId);
+          closeAllEmoMenus();
+          if (tag && ta) insertEmotionAtCursor(ta, tag);
+        });
+      });
+    });
+    document.addEventListener("click", closeAllEmoMenus);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllEmoMenus(); });
+
     function setStudioBusy(busy) {
       streamBtn.disabled = busy;
       fullBtn.disabled = busy;
@@ -1659,7 +2047,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         fetch(`/v1/jobs/${activeLongJobId}/cancel`, { method: "POST" }).catch(() => {});
         activeLongJobId = null;
       }
-      for (const s of activeSources) { try { s.stop(); } catch {} }
+      for (const s of activeSources) { try { s.onended = null; s.stop(); s.disconnect(); } catch {} }
       activeSources = [];
       audioPlayer.pause();
       audioPlayer.currentTime = 0;
@@ -1745,7 +2133,13 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     let allVoicesCache = [];
     let defaultVoiceCache = "Mai Anh";
     let voicePickerTarget = voiceSelect;
-    let vpFilters = { search: "", gender: "all", region: "all", trait: "all", source: "all" };
+    const vpFilters = {
+      search: "",
+      gender: new Set(),
+      region: new Set(),
+      trait: new Set(),
+      source: new Set(),
+    };
 
     // Shared Streaming Preview Player (triangle ▶ button — ~0.4s TTFA, instant on Cache HIT)
     let previewCtx = null;
@@ -1768,7 +2162,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         previewEndTimer = null;
       }
       for (const s of previewSources) {
-        try { s.stop(); } catch {}
+        try { s.onended = null; s.stop(); s.disconnect(); } catch {}
       }
       previewSources = [];
       if (activePreviewBtn) {
@@ -1838,6 +2232,11 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
           src.buffer = audioBuf;
           src.connect(previewCtx.destination);
           previewSources.push(src);
+          src.onended = () => {
+            try { src.disconnect(); } catch {}
+            const i = previewSources.indexOf(src);
+            if (i >= 0) previewSources.splice(i, 1);
+          };
           src.start(nextTime);
           nextTime += audioBuf.duration;
         }
@@ -1943,13 +2342,18 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
 
     // Voice Picker Modal logic
     const voiceModal = document.getElementById("voiceModal");
+    function closeAllMsMenus() {
+      voiceModal.querySelectorAll(".ms-menu.open").forEach(m => m.classList.remove("open"));
+    }
     function openVoiceModal(targetSelect) {
       voicePickerTarget = targetSelect || voiceSelect;
       voiceModal.classList.add("open");
+      syncMultiSelectUI();
       renderVoicePickerList();
       document.getElementById("vpSearch").focus();
     }
     function closeVoiceModal() {
+      closeAllMsMenus();
       stopVoicePreview();
       voiceModal.classList.remove("open");
     }
@@ -1962,8 +2366,16 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     document.getElementById("studioVoiceTrigger").addEventListener("click", () => openVoiceModal(voiceSelect));
     document.getElementById("srtPickBtn").addEventListener("click", () => openVoiceModal(srtVoice));
     document.getElementById("closeVoiceModal").addEventListener("click", closeVoiceModal);
-    voiceModal.addEventListener("click", (e) => { if (e.target === voiceModal) closeVoiceModal(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && voiceModal.classList.contains("open")) closeVoiceModal(); });
+    voiceModal.addEventListener("click", (e) => {
+      if (e.target === voiceModal) closeVoiceModal();
+      else if (!e.target.closest(".ms-wrap")) closeAllMsMenus();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && voiceModal.classList.contains("open")) {
+        if (voiceModal.querySelector(".ms-menu.open")) closeAllMsMenus();
+        else closeVoiceModal();
+      }
+    });
 
     document.getElementById("studioPreviewBtn").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1976,36 +2388,103 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       toggleVoicePreview(dlgInsertVoice.value, e.currentTarget);
     });
 
-    const vpGender = document.getElementById("vpGender");
-    const vpRegion = document.getElementById("vpRegion");
-    const vpTrait = document.getElementById("vpTrait");
-    const vpSource = document.getElementById("vpSource");
     const vpSearch = document.getElementById("vpSearch");
+    const vpActiveChips = document.getElementById("vpActiveChips");
+    const msWraps = Array.from(voiceModal.querySelectorAll(".ms-wrap"));
 
-    vpGender.addEventListener("change", () => { vpFilters.gender = vpGender.value; renderVoicePickerList(); });
-    vpRegion.addEventListener("change", () => { vpFilters.region = vpRegion.value; renderVoicePickerList(); });
-    vpTrait.addEventListener("change", () => { vpFilters.trait = vpTrait.value; renderVoicePickerList(); });
-    vpSource.addEventListener("change", () => { vpFilters.source = vpSource.value; renderVoicePickerList(); });
+    function syncMultiSelectUI() {
+      const chips = [];
+      for (const wrap of msWraps) {
+        const key = wrap.getAttribute("data-ms-key");
+        const title = wrap.getAttribute("data-ms-label");
+        const btn = wrap.querySelector(".ms-btn");
+        const set = vpFilters[key];
+        const boxes = Array.from(wrap.querySelectorAll('input[type="checkbox"]'));
+        const pickedLabels = [];
+        for (const cb of boxes) {
+          const checked = set.has(cb.value);
+          cb.checked = checked;
+          if (checked) {
+            const lbl = cb.getAttribute("data-label") || cb.value;
+            pickedLabels.push(lbl);
+            chips.push({ key, val: cb.value, label: lbl });
+          }
+        }
+        if (pickedLabels.length === 0) {
+          btn.textContent = `${title}: Tất cả`;
+          btn.classList.remove("has-val");
+        } else if (pickedLabels.length <= 2) {
+          btn.textContent = `${title}: ${pickedLabels.join(", ")}`;
+          btn.classList.add("has-val");
+        } else {
+          btn.textContent = `${title} (${pickedLabels.length})`;
+          btn.classList.add("has-val");
+        }
+      }
+      if (chips.length === 0) {
+        vpActiveChips.classList.remove("show");
+        vpActiveChips.innerHTML = "";
+      } else {
+        vpActiveChips.classList.add("show");
+        vpActiveChips.innerHTML = "";
+        for (const c of chips) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "af-chip";
+          chip.textContent = `${c.label} ×`;
+          chip.addEventListener("click", () => {
+            vpFilters[c.key].delete(c.val);
+            syncMultiSelectUI();
+            renderVoicePickerList();
+          });
+          vpActiveChips.appendChild(chip);
+        }
+      }
+    }
+
+    for (const wrap of msWraps) {
+      const key = wrap.getAttribute("data-ms-key");
+      const btn = wrap.querySelector(".ms-btn");
+      const menu = wrap.querySelector(".ms-menu");
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const wasOpen = menu.classList.contains("open");
+        closeAllMsMenus();
+        if (!wasOpen) menu.classList.add("open");
+      });
+      menu.addEventListener("click", (e) => e.stopPropagation());
+      menu.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) vpFilters[key].add(cb.value);
+          else vpFilters[key].delete(cb.value);
+          syncMultiSelectUI();
+          renderVoicePickerList();
+        });
+      });
+    }
+
     vpSearch.addEventListener("input", () => { vpFilters.search = vpSearch.value.trim().toLowerCase(); renderVoicePickerList(); });
     document.getElementById("vpResetBtn").addEventListener("click", () => {
       vpSearch.value = "";
-      vpGender.value = "all";
-      vpRegion.value = "all";
-      vpTrait.value = "all";
-      vpSource.value = "all";
-      vpFilters = { search: "", gender: "all", region: "all", trait: "all", source: "all" };
+      vpFilters.search = "";
+      vpFilters.gender.clear();
+      vpFilters.region.clear();
+      vpFilters.trait.clear();
+      vpFilters.source.clear();
+      closeAllMsMenus();
+      syncMultiSelectUI();
       renderVoicePickerList();
     });
 
     function renderVoicePickerList() {
       const currentVal = voicePickerTarget ? voicePickerTarget.value : voiceSelect.value;
       const filtered = allVoicesCache.filter(v => {
-        if (vpFilters.gender !== "all" && (v.gender || "other") !== vpFilters.gender) return false;
-        if (vpFilters.region !== "all" && (v.region || "Phổ thông") !== vpFilters.region) return false;
-        if (vpFilters.source !== "all" && (v.type || "preset") !== vpFilters.source) return false;
-        if (vpFilters.trait !== "all") {
+        if (vpFilters.gender.size > 0 && !vpFilters.gender.has(v.gender || "other")) return false;
+        if (vpFilters.region.size > 0 && !vpFilters.region.has(v.region || "Phổ thông")) return false;
+        if (vpFilters.source.size > 0 && !vpFilters.source.has(v.type || "preset")) return false;
+        if (vpFilters.trait.size > 0) {
           const tr = v.traits || [v.style || "Tự nhiên"];
-          if (!tr.includes(vpFilters.trait)) return false;
+          if (!tr.some(t => vpFilters.trait.has(t))) return false;
         }
         if (vpFilters.search) {
           const hay = `${v.name || ""} ${v.id || ""} ${v.description || ""} ${v.region || ""} ${(v.traits || []).join(" ")}`.toLowerCase();
@@ -2326,6 +2805,11 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
           src.buffer = audioBuf;
           src.connect(audioCtx.destination);
           activeSources.push(src);
+          src.onended = () => {
+            try { src.disconnect(); } catch {}
+            const i = activeSources.indexOf(src);
+            if (i >= 0) activeSources.splice(i, 1);
+          };
           src.start(nextTime);
           nextTime += audioBuf.duration;
 
@@ -2394,6 +2878,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         const rtf = durSec > 0 ? totalSec / durSec : 0;
 
         const wavBlob = encodeWavFromInt16Chunks(collected, sampleRate);
+        collected.length = 0;
         const url = URL.createObjectURL(wavBlob);
         const fn = `vieneu_${sampleRate}hz.wav`;
         audioPlayer.src = url;
@@ -2541,6 +3026,12 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       if (!audioRes.ok) throw new Error("Không tải được kết quả audio.");
       const blob = await audioRes.blob();
       const url = URL.createObjectURL(blob);
+
+      if (audioEl !== audioPlayer) {
+        const prevUrl = standaloneAudioUrls.get(audioEl);
+        if (prevUrl) { try { URL.revokeObjectURL(prevUrl); } catch {} }
+        standaloneAudioUrls.set(audioEl, url);
+      }
 
       audioEl.src = url;
       audioBox.classList.add("show");
@@ -2780,7 +3271,12 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; }
 
       recordedWavBlob = encodeWavFromInt16Chunks(recChunks, sr);
-      micPreview.src = URL.createObjectURL(recordedWavBlob);
+      recChunks = [];
+      const prevMicUrl = standaloneAudioUrls.get(micPreview);
+      if (prevMicUrl) { try { URL.revokeObjectURL(prevMicUrl); } catch {} }
+      const micUrl = URL.createObjectURL(recordedWavBlob);
+      standaloneAudioUrls.set(micPreview, micUrl);
+      micPreview.src = micUrl;
       micPreview.style.display = "block";
       micStatus.textContent = `Đã thu xong (${(recordedWavBlob.size / 1024).toFixed(0)} KB). Bấm "Lưu giọng Clone" bên dưới!`;
       startRecBtn.disabled = false;
@@ -3351,7 +3847,10 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     let consolePollId = null;
 
     function escLogHtml(s) {
-      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const clean = String(s || "")
+        .replace(/\u001b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)|[@-Z\\-_])/g, "")
+        .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "");
+      return clean.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     function fmtUptime(sec) {
@@ -3529,7 +4028,6 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
     });
     window.addEventListener("pagehide", sendClientBye);
     window.addEventListener("beforeunload", sendClientBye);
-    window.addEventListener("unload", sendClientBye);
 
     // Initial load
     Promise.all([refreshHealthAndVoices(false), refreshDictionary()])

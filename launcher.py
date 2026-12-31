@@ -167,7 +167,7 @@ def _run_server_worker() -> None:
     if open_browser:
         threading.Thread(target=_open_when_ready, args=(port, app_mode), daemon=True).start()
 
-    uvicorn.run("server:app", host=host, port=port, log_level="info")
+    uvicorn.run("server:app", host=host, port=port, log_level="info", use_colors=False)
 
 
 def _apply_pending_bat_updates() -> None:
