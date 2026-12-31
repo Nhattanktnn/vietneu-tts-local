@@ -101,7 +101,7 @@ def _open_app_window(url: str) -> None:
                 "--no-first-run",
                 "--no-default-browser-check",
                 "--disable-background-mode",
-                "--disable-features=msEdgeSidebarV2",
+                "--disable-features=msEdgeSidebarV2,WebContentsForceDark",
             ]
             kwargs: dict = {
                 "stdout": subprocess.DEVNULL,

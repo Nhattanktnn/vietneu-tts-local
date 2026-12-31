@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" id="colorSchemeMeta" content="only light" />
   <title>VieNeu-TTS Pro — Đang khởi động...</title>
   <style>
     :root {
+      color-scheme: only light;
       --bg: #fafafa;
       --surface: #ffffff;
       --border: #e4e4e7;
@@ -14,6 +16,7 @@
       --accent: #2563eb;
     }
     [data-theme="dark"] {
+      color-scheme: dark;
       --bg: #09090b;
       --surface: #18181b;
       --border: #27272a;
@@ -105,6 +108,9 @@
     try {
       if (localStorage.getItem("vieneu_theme") === "dark") {
         document.documentElement.setAttribute("data-theme", "dark");
+        document.documentElement.style.colorScheme = "dark";
+        const m = document.getElementById("colorSchemeMeta");
+        if (m) m.setAttribute("content", "dark");
       }
     } catch {}
     const params = new URLSearchParams(window.location.search);

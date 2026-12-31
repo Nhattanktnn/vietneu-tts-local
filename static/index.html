@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" id="colorSchemeMeta" content="only light" />
   <title>VieNeu-TTS Pro — Studio Giọng Nói Tiếng Việt</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -10,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
+      color-scheme: only light;
       --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -44,6 +46,7 @@
     }
 
     [data-theme="dark"] {
+      color-scheme: dark;
       --bg: #0f1115;
       --surface: #161920;
       --surface-subtle: #1e222b;
@@ -1106,6 +1109,23 @@
       opacity: 1;
       transform: translateY(0);
     }
+    .theme-icon-btn {
+      width: 32px;
+      height: 30px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-icon-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   </style>
 </head>
 <body>
@@ -1128,7 +1148,7 @@
           <span id="updateBtnLabel">Cập nhật</span>
         </button>
         <a class="top-link" href="/docs" target="_blank" data-tip="Mở tài liệu Swagger API để tích hợp với phần mềm khác.">API Docs</a>
-        <button class="btn btn-ghost btn-sm" id="themeToggle" data-tip="Chuyển nhanh giữa giao diện Sáng và Tối.">Giao diện tối</button>
+        <button class="btn btn-ghost btn-sm theme-icon-btn" id="themeToggle" aria-label="Đổi giao diện Sáng / Tối" data-tip="Đang dùng: Sáng — nhấn để chuyển sang Tối."></button>
       </div>
     </header>
 
@@ -1842,19 +1862,34 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       window.addEventListener("blur", hideTip);
     })();
 
-    // ---------- Theme (Light default, subtle dark toggle) ----------
+    // ---------- Theme (Light default, icon-only Sun/Moon toggle + Force-Dark opt-out) ----------
     const themeToggle = document.getElementById("themeToggle");
+    const colorSchemeMeta = document.getElementById("colorSchemeMeta");
+    const SUN_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`;
+    const MOON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+
     function applyTheme(t) {
-      if (t === "dark") {
+      const isDark = t === "dark";
+      const scheme = isDark ? "dark" : "only light";
+      if (isDark) {
         document.documentElement.setAttribute("data-theme", "dark");
-        themeToggle.textContent = "Giao diện sáng";
+        themeToggle.innerHTML = MOON_SVG;
+        themeToggle.setAttribute("data-tip", "Đang dùng: Giao diện Tối — nhấn để chuyển sang Sáng.");
+        themeToggle.setAttribute("aria-label", "Đang dùng giao diện Tối, nhấn để chuyển sang Sáng");
       } else {
         document.documentElement.removeAttribute("data-theme");
-        themeToggle.textContent = "Giao diện tối";
+        themeToggle.innerHTML = SUN_SVG;
+        themeToggle.setAttribute("data-tip", "Đang dùng: Giao diện Sáng — nhấn để chuyển sang Tối.");
+        themeToggle.setAttribute("aria-label", "Đang dùng giao diện Sáng, nhấn để chuyển sang Tối");
       }
-      localStorage.setItem("vieneu_theme", t);
+      document.documentElement.style.colorScheme = scheme;
+      if (colorSchemeMeta) colorSchemeMeta.setAttribute("content", scheme);
+      try { localStorage.setItem("vieneu_theme", isDark ? "dark" : "light"); } catch {}
     }
-    applyTheme(localStorage.getItem("vieneu_theme") || "light");
+
+    let savedTheme = "light";
+    try { savedTheme = localStorage.getItem("vieneu_theme") || "light"; } catch {}
+    applyTheme(savedTheme);
     themeToggle.addEventListener("click", () => {
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
       applyTheme(isDark ? "light" : "dark");
