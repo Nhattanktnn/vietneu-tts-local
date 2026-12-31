@@ -5,6 +5,8 @@ import gc
 import hmac
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -199,6 +201,9 @@ async def lifespan(_app: FastAPI):
     global service, _server_ready_at
     # Re-attach after uvicorn initializes its own loggers so all HTTP access/error logs are captured
     install_log_capture()
+    browser_name = os.environ.get("VIENEU_APP_BROWSER")
+    if browser_name:
+        log_store.append(f"Cửa sổ giao diện: {browser_name} (profile độc lập, tắt Force Dark & tiện ích mở rộng).", level="INFO", source="server")
     log_store.append("VieNeu-TTS Pro mở giao diện tức thì — đang nạp động cơ ONNX CPU ở nền...", level="INFO", source="server")
     service = VieNeuProService(async_init=True)
     _server_ready_at = time.monotonic()
@@ -346,7 +351,14 @@ def _require_localhost(request: Request) -> None:
 
 @app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(
+        STATIC_DIR / "index.html",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -364,6 +376,7 @@ def health():
     ver = get_local_version_info()
     return {
         "status": "ok",
+        "is_windows": os.name == "nt",
         "engine_ready": svc.is_ready,
         "engine_state": svc.engine_state,
         "engine_error": svc.engine_error,
@@ -719,6 +732,77 @@ def api_shutdown_server(
 
     threading.Thread(target=_do_exit, daemon=True).start()
     return {"status": "shutting_down"}
+
+
+def _resolve_vbs_launcher() -> Path | None:
+    base = Path(__file__).parent.resolve()
+    for cand in (base.parent / "VieNeu-TTS Pro.vbs", base / "VieNeu-TTS Pro.vbs"):
+        if cand.is_file():
+            return cand
+    return None
+
+
+@app.post("/v1/system/desktop-shortcut")
+def api_create_desktop_shortcut(request: Request):
+    """Create 'VieNeu-TTS Pro.lnk' on the Windows Desktop pointing to VieNeu-TTS Pro.vbs."""
+    _require_localhost(request)
+    if os.name != "nt":
+        raise HTTPException(status_code=400, detail="Tính năng tạo lối tắt Desktop chỉ hỗ trợ trên Windows.")
+    vbs_launcher = _resolve_vbs_launcher()
+    if vbs_launcher is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tệp khởi chạy VieNeu-TTS Pro.vbs.")
+    wscript = shutil.which("wscript.exe") or shutil.which("wscript") or str(
+        Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "wscript.exe"
+    )
+    if not Path(wscript).is_file():
+        raise HTTPException(status_code=500, detail="Không tìm thấy Windows Script Host (wscript.exe).")
+
+    def _vbs_esc(val: str) -> str:
+        return val.replace('"', '""')
+
+    script_body = (
+        'Set shell = CreateObject("WScript.Shell")\r\n'
+        'desktopDir = shell.SpecialFolders("Desktop")\r\n'
+        'shortcutPath = desktopDir & "\\VieNeu-TTS Pro.lnk"\r\n'
+        'Set sc = shell.CreateShortcut(shortcutPath)\r\n'
+        'sc.TargetPath = "wscript.exe"\r\n'
+        f'sc.Arguments = Chr(34) & "{_vbs_esc(str(vbs_launcher))}" & Chr(34)\r\n'
+        f'sc.WorkingDirectory = "{_vbs_esc(str(vbs_launcher.parent))}"\r\n'
+        'sc.Description = "VieNeu-TTS Pro - Studio Giong Noi Tieng Viet ONNX CPU"\r\n'
+        'sc.IconLocation = "%SystemRoot%\\System32\\shell32.dll,168"\r\n'
+        'sc.Save\r\n'
+    )
+    tmp_vbs: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".vbs") as f:
+            # UTF-16LE with BOM ensures Vietnamese Unicode folder paths work reliably in wscript.exe
+            f.write(script_body.encode("utf-16"))
+            tmp_vbs = f.name
+        res = subprocess.run(
+            [wscript, "//B", "//Nologo", tmp_vbs],
+            capture_output=True,
+            timeout=10,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if res.returncode != 0:
+            raise RuntimeError(f"wscript.exe thoát với mã lỗi {res.returncode}")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Không thể tạo lối tắt Desktop: {exc}") from exc
+    finally:
+        if tmp_vbs:
+            try:
+                os.remove(tmp_vbs)
+            except OSError:
+                pass
+
+    log_store.append(f"Đã tạo lối tắt 'VieNeu-TTS Pro' trên Desktop -> {vbs_launcher}", level="INFO", source="system")
+    return {
+        "status": "ok",
+        "target": str(vbs_launcher),
+        "message": "Đã tạo lối tắt 'VieNeu-TTS Pro' ngoài Desktop! (Có thể kéo ghim xuống Taskbar)",
+    }
 
 
 @app.post("/v1/voices/blend")

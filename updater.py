@@ -508,7 +508,7 @@ def _run_update_worker(force: bool = False) -> None:
             BASE_DIR.name.lower() == "app"
             and (BASE_DIR.parent / "VieNeu-TTS Pro.vbs").exists()
         )
-        outer_launchers = {"VieNeu-TTS Pro.vbs", "Tao-Loi-Tat-Desktop.vbs"}
+        outer_launchers = {"VieNeu-TTS Pro.vbs"}
         portable_skip_files = {"Dockerfile", "docker-compose.yml", ".gitignore", ".gitattributes"}
 
         files_to_apply: list[tuple[Path, Path, Path]] = []
@@ -549,9 +549,11 @@ def _run_update_worker(force: bool = False) -> None:
         VERSION_PATH.write_text(json.dumps(ver_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         _prune_old_backups(keep=2)
 
-        # Remove deprecated modules from older releases
-        for obsolete_name in ("r2_storage.py",):
-            obsolete_path = BASE_DIR / obsolete_name
+        # Remove deprecated modules & obsolete root scripts from older releases
+        obsolete_paths = [BASE_DIR / "r2_storage.py", BASE_DIR / "Tao-Loi-Tat-Desktop.vbs"]
+        if is_nested_portable:
+            obsolete_paths.append(BASE_DIR.parent / "Tao-Loi-Tat-Desktop.vbs")
+        for obsolete_path in obsolete_paths:
             if obsolete_path.is_file():
                 try:
                     obsolete_path.unlink()

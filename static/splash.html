@@ -4,10 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" id="colorSchemeMeta" content="only light" />
+  <meta name="darkreader-lock" content="true" />
   <title>VieNeu-TTS Pro — Đang khởi động...</title>
   <style>
     :root {
       color-scheme: only light;
+      forced-color-adjust: none;
       --bg: #fafafa;
       --surface: #ffffff;
       --border: #e4e4e7;
@@ -17,6 +19,7 @@
     }
     [data-theme="dark"] {
       color-scheme: dark;
+      forced-color-adjust: none;
       --bg: #09090b;
       --surface: #18181b;
       --border: #27272a;
@@ -132,8 +135,13 @@
         try {
           const res = await fetch(`${baseUrl}/health`, { cache: "no-store" });
           if (res.ok) {
+            let ver = String(Date.now());
+            try {
+              const data = await res.json();
+              if (data && data.version) ver = String(data.version);
+            } catch {}
             msgEl.textContent = "Đã sẵn sàng!";
-            window.location.replace(`${baseUrl}/`);
+            window.location.replace(`${baseUrl}/?v=${encodeURIComponent(ver)}`);
             return;
           }
         } catch {}

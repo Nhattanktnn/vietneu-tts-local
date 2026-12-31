@@ -141,9 +141,10 @@ Sub MigrateFlatToApp(fso, shell, rootDir, waitForUnlock)
     For Each key In fileNames.Keys
         lowerName = LCase(key)
         srcPath = fileNames.Item(key)
-        If lowerName = "vieneu-tts pro.vbs" Or lowerName = "tao-loi-tat-desktop.vbs" Then
-            ' Keep outer launcher shortcuts at root
-        ElseIf lowerName = "dockerfile" Or lowerName = "docker-compose.yml" _
+        If lowerName = "vieneu-tts pro.vbs" Then
+            ' Keep single outer launcher shortcut at root
+        ElseIf lowerName = "tao-loi-tat-desktop.vbs" _
+               Or lowerName = "dockerfile" Or lowerName = "docker-compose.yml" _
                Or lowerName = ".gitignore" Or lowerName = ".gitattributes" _
                Or lowerName = "r2_storage.py" Then
             On Error Resume Next
@@ -245,7 +246,7 @@ Sub CleanupLeftovers(fso, rootDir)
         MoveCacheFolder fso, rootDir & "\cache", rootDir & "\app\cache"
     End If
     Dim dropList, itemName, itemPath
-    dropList = Array("Dockerfile", "docker-compose.yml", ".gitignore", ".gitattributes", "r2_storage.py")
+    dropList = Array("Tao-Loi-Tat-Desktop.vbs", "Dockerfile", "docker-compose.yml", ".gitignore", ".gitattributes", "r2_storage.py")
     For Each itemName In dropList
         itemPath = rootDir & "\" & itemName
         If fso.FileExists(itemPath) Then

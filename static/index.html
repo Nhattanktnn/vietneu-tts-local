@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" id="colorSchemeMeta" content="only light" />
+  <meta name="darkreader-lock" content="true" />
   <title>VieNeu-TTS Pro — Studio Giọng Nói Tiếng Việt</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,6 +13,7 @@
   <style>
     :root {
       color-scheme: only light;
+      forced-color-adjust: none;
       --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -47,6 +49,7 @@
 
     [data-theme="dark"] {
       color-scheme: dark;
+      forced-color-adjust: none;
       --bg: #0f1115;
       --surface: #161920;
       --surface-subtle: #1e222b;
@@ -1148,6 +1151,9 @@
           <span id="updateBtnLabel">Cập nhật</span>
         </button>
         <a class="top-link" href="/docs" target="_blank" data-tip="Mở tài liệu Swagger API để tích hợp với phần mềm khác.">API Docs</a>
+        <button class="btn btn-ghost btn-sm theme-icon-btn" id="desktopShortcutBtn" style="display:none;" aria-label="Tạo lối tắt VieNeu-TTS Pro ngoài Desktop" data-tip="Tạo biểu tượng 'VieNeu-TTS Pro' ngoài màn hình Desktop (có thể kéo ghim xuống Taskbar).">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4M9 10l3-3 3 3M12 7v6"></path></svg>
+        </button>
         <button class="btn btn-ghost btn-sm theme-icon-btn" id="themeToggle" aria-label="Đổi giao diện Sáng / Tối" data-tip="Đang dùng: Sáng — nhấn để chuyển sang Tối."></button>
       </div>
     </header>
@@ -1862,11 +1868,38 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       window.addEventListener("blur", hideTip);
     })();
 
+    // Clean up cache-buster query param (?v=...) after navigation so the address stays tidy
+    try {
+      if (window.location.search && new URLSearchParams(window.location.search).has("v")) {
+        window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+      }
+    } catch {}
+
     // ---------- Theme (Light default, icon-only Sun/Moon toggle + Force-Dark opt-out) ----------
     const themeToggle = document.getElementById("themeToggle");
     const colorSchemeMeta = document.getElementById("colorSchemeMeta");
     const SUN_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`;
     const MOON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+
+    function detectExternalDarkOverride() {
+      try {
+        if (document.querySelector('style.darkreader, meta[name="darkreader"]')) {
+          return "tiện ích Dark Reader";
+        }
+        if (window.matchMedia && window.matchMedia("(forced-colors: active)").matches) {
+          return "Chế độ Tương phản (Contrast Theme / Page Colors)";
+        }
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:fixed;left:-9999px;width:1px;height:1px;background-color:canvas;color-scheme:light;pointer-events:none;";
+        document.body.appendChild(probe);
+        const bg = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        if (bg && bg !== "rgb(255, 255, 255)" && bg !== "rgba(0, 0, 0, 0)") {
+          return "Auto Dark / Force Dark của trình duyệt";
+        }
+      } catch {}
+      return "";
+    }
 
     function applyTheme(t) {
       const isDark = t === "dark";
@@ -1879,7 +1912,11 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       } else {
         document.documentElement.removeAttribute("data-theme");
         themeToggle.innerHTML = SUN_SVG;
-        themeToggle.setAttribute("data-tip", "Đang dùng: Giao diện Sáng — nhấn để chuyển sang Tối.");
+        const overrideSrc = detectExternalDarkOverride();
+        const tip = overrideSrc
+          ? `Đang dùng: Giao diện Sáng — nhấn để chuyển Tối. (Phát hiện ${overrideSrc} đang ép tối từ ngoài app.)`
+          : "Đang dùng: Giao diện Sáng — nhấn để chuyển sang Tối.";
+        themeToggle.setAttribute("data-tip", tip);
         themeToggle.setAttribute("aria-label", "Đang dùng giao diện Sáng, nhấn để chuyển sang Tối");
       }
       document.documentElement.style.colorScheme = scheme;
@@ -1894,6 +1931,36 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
       applyTheme(isDark ? "light" : "dark");
     });
+
+    // ---------- 1-Click Windows Desktop Shortcut ----------
+    const desktopShortcutBtn = document.getElementById("desktopShortcutBtn");
+    const DESKTOP_PIN_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4M9 10l3-3 3 3M12 7v6"></path></svg>`;
+    const DESKTOP_OK_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--success);"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    if (desktopShortcutBtn) {
+      desktopShortcutBtn.addEventListener("click", async () => {
+        desktopShortcutBtn.disabled = true;
+        try {
+          const res = await fetch("/v1/system/desktop-shortcut", { method: "POST" });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          desktopShortcutBtn.innerHTML = DESKTOP_OK_SVG;
+          if (typeof statusText !== "undefined" && statusText) {
+            statusText.textContent = data.message || "Đã tạo lối tắt 'VieNeu-TTS Pro' ngoài Desktop!";
+            statusText.className = "status ok";
+          }
+          setTimeout(() => {
+            desktopShortcutBtn.innerHTML = DESKTOP_PIN_SVG;
+            desktopShortcutBtn.disabled = false;
+          }, 2200);
+        } catch (err) {
+          if (typeof statusText !== "undefined" && statusText) {
+            statusText.textContent = "Lỗi tạo lối tắt Desktop: " + err.message;
+            statusText.className = "status err";
+          }
+          desktopShortcutBtn.disabled = false;
+        }
+      });
+    }
 
     // ---------- Navigation Tabs ----------
     document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -2621,6 +2688,9 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
         statusText.className = "status err";
       } else {
         engineBadge.textContent = `${currentPrecision.toUpperCase()} · ${h.threads} luồng · ${totalVoices} giọng`;
+      }
+      if (desktopShortcutBtn && h.is_windows) {
+        desktopShortcutBtn.style.display = "";
       }
       if (appVer && !document.getElementById("updateBtn").classList.contains("has-update")) {
         document.getElementById("updateBtnLabel").textContent = `${appVer} · Cập nhật`;
@@ -3801,7 +3871,8 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
             updProgressMsg.textContent = `Đã khởi động lại phiên bản v${h.version || targetVer}! Đang tải lại giao diện...`;
             updStatus.textContent = "Cập nhật thành công! Đang làm mới trang...";
             updStatus.className = "status ok";
-            setTimeout(() => window.location.reload(), 900);
+            const nextVer = encodeURIComponent((h && h.version) || targetVer || Date.now());
+            setTimeout(() => window.location.replace(`/?v=${nextVer}`), 900);
             return;
           }
         } catch {}
@@ -4007,7 +4078,7 @@ GET  /v1/jobs/{job_id}/download -> tải file audio hoàn chỉnh</pre>
           try {
             const h = await fetch("/health", { cache: "no-store" });
             if (h.ok) {
-              window.location.reload();
+              window.location.replace(`/?v=${Date.now()}`);
               return;
             }
           } catch {}

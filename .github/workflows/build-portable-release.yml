@@ -75,9 +75,8 @@ jobs:
             cp -a "$BASE_DIR/models" "$APP_DST/models"
           fi
 
-          # Only clean user-facing launchers live at root folder VieNeu-TTS-Pro/
+          # Only the single user-facing launcher lives at root folder VieNeu-TTS-Pro/
           cp -f "VieNeu-TTS Pro.vbs" "$ROOT_DST/VieNeu-TTS Pro.vbs"
-          cp -f "Tao-Loi-Tat-Desktop.vbs" "$ROOT_DST/Tao-Loi-Tat-Desktop.vbs"
 
           # All internal runtime, source code, configs, and debug scripts live neatly inside VieNeu-TTS-Pro/app/
           for f in LICENSE README.md audio_utils.py dictionary.json launcher.py log_buffer.py requirements.txt server.py settings.json srt_utils.py start.bat start-console.bat text_cleaner.py tts_service.py updater.py version.json; do
@@ -95,7 +94,6 @@ jobs:
           from pathlib import Path
           for p in [
               Path('$ROOT_DST/VieNeu-TTS Pro.vbs'),
-              Path('$ROOT_DST/Tao-Loi-Tat-Desktop.vbs'),
               Path('$APP_DST/start.bat'),
               Path('$APP_DST/start-console.bat'),
           ]:
@@ -108,7 +106,6 @@ jobs:
           find "$APP_DST" -maxdepth 2 -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
           test -f "$ROOT_DST/VieNeu-TTS Pro.vbs"
-          test -f "$ROOT_DST/Tao-Loi-Tat-Desktop.vbs"
           test -f "$APP_DST/python/python.exe"
           test -f "$APP_DST/version.json"
           test -f "$APP_DST/updater.py"

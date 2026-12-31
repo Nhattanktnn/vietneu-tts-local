@@ -20,8 +20,8 @@ SPLASH_PATH = BASE_DIR / "static" / "splash.html"
 def _resolve_app_profile_dir() -> Path:
     if sys.platform == "win32":
         local_app = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
-        return Path(local_app) / "VieNeu-TTS-Pro" / "app_profile"
-    return BASE_DIR / "cache" / "app_profile"
+        return Path(local_app) / "VieNeu-TTS-Pro" / "app_profile_v2"
+    return BASE_DIR / "cache" / "app_profile_v2"
 
 
 APP_PROFILE_DIR = _resolve_app_profile_dir()
@@ -92,6 +92,10 @@ def _open_app_window(url: str) -> None:
     browser = _find_chromium_browser()
     if browser:
         try:
+            os.environ["VIENEU_APP_BROWSER"] = Path(browser).name
+            legacy_profile = APP_PROFILE_DIR.parent / "app_profile"
+            if legacy_profile.is_dir() and legacy_profile != APP_PROFILE_DIR:
+                shutil.rmtree(legacy_profile, ignore_errors=True)
             APP_PROFILE_DIR.mkdir(parents=True, exist_ok=True)
             cmd = [
                 browser,
@@ -100,8 +104,11 @@ def _open_app_window(url: str) -> None:
                 f"--user-data-dir={APP_PROFILE_DIR}",
                 "--no-first-run",
                 "--no-default-browser-check",
+                "--disable-extensions",
+                "--disable-sync",
                 "--disable-background-mode",
-                "--disable-features=msEdgeSidebarV2,WebContentsForceDark",
+                "--blink-settings=forceDarkModeEnabled=false",
+                "--disable-features=msEdgeSidebarV2,WebContentsForceDark,AutoDarkMode,msImplicitSignin",
             ]
             kwargs: dict = {
                 "stdout": subprocess.DEVNULL,
